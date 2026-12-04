@@ -52,6 +52,8 @@ public class AboutActivity extends Activity {
         LinearLayout box = findViewById(R.id.infoBox);
         addCheckUpdate(box);
         addRow(box, "应用名称", getString(R.string.app_name));
+        addRow(box, "作者", "禁止焦虑");
+        addRow(box, "联系邮箱", "2750763823@qq.com");
         addRow(box, "版本号", verName);
         addRow(box, "版本代码", verCode);
         addRow(box, "包名", pkg);
