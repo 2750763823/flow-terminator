@@ -50,6 +50,7 @@ public class Updater {
         public long size;             // 字节，未知为 0
         public String pageUrl = "";   // release 页，供手动下载
         public String webUrl = "";    // github.com 直链（浏览器用）
+        public java.util.List<String> urls = new java.util.ArrayList<>(); // 全部候选下载地址
     }
 
     public interface Cb {
@@ -136,6 +137,8 @@ public class Updater {
                 }
             }
             if (it.url.isEmpty()) it.url = it.webUrl;
+            if (!it.url.isEmpty()) it.urls.add(it.url);
+            if (!it.webUrl.isEmpty() && !it.webUrl.equals(it.url)) it.urls.add(it.webUrl);
             return it;
         } catch (Throwable e) {
             return null;
@@ -156,6 +159,14 @@ public class Updater {
                 it.size = apk.optLong("size");
                 it.url = apk.optString("url", "");
                 it.webUrl = it.url;
+                JSONArray arr = apk.optJSONArray("urls");
+                if (arr != null) {
+                    for (int i = 0; i < arr.length(); i++) {
+                        String u = arr.optString(i, "");
+                        if (!u.isEmpty()) it.urls.add(u);
+                    }
+                }
+                if (it.urls.isEmpty() && !it.url.isEmpty()) it.urls.add(it.url);
             }
             return it;
         } catch (Throwable e) {
@@ -166,7 +177,10 @@ public class Updater {
     /** 依次探活候选下载地址（含镜像前缀），返回第一个可用的。 */
     private static String pickUrl(Info info) {
         java.util.List<String> cands = new java.util.ArrayList<>();
-        if (!info.url.isEmpty()) {
+        for (String u : info.urls) {
+            for (String p : MIRROR_PREFIX) cands.add(p + u);
+        }
+        if (!info.url.isEmpty() && !info.urls.contains(info.url)) {
             for (String p : MIRROR_PREFIX) cands.add(p + info.url);
         }
         if (!info.webUrl.isEmpty() && !info.webUrl.equals(info.url)) cands.add(info.webUrl);
