@@ -23,7 +23,8 @@ public class Updater {
     /** 检查结果。 */
     public static class Info {
         public String version = "";   // 远端版本号（去掉 v）
-        public String notes = "";     // release 正文
+        public String notes = "";
+        public String date = "";     // release 正文
         public String url = "";       // apk 下载地址
         public String name = "";      // apk 文件名
         public long size;             // 字节，未知为 0
@@ -47,6 +48,8 @@ public class Updater {
                 info = new Info();
                 info.version = strip(o.optString("tag_name"));
                 info.notes = o.optString("body", "");
+                String pub = o.optString("published_at", "");
+                info.date = pub.length() >= 10 ? pub.substring(0, 10) : "";
                 info.pageUrl = o.optString("html_url", "");
                 JSONArray assets = o.optJSONArray("assets");
                 if (assets != null) {
