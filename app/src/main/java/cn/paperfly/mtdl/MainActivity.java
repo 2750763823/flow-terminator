@@ -28,7 +28,8 @@ public class MainActivity extends Activity {
 
     private TaskAdapter adapter;
     private ListView list;
-    private TextView subtitle, empty, statusText, statusSpeed, btnAllPause, dot;
+    private TextView subtitle, empty, statusText, statusSpeed, btnAllPause;
+    private View dot;
     private TextView[] chips;
     private final Handler h = new Handler(Looper.getMainLooper());
 
