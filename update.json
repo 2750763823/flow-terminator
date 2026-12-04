@@ -1,16 +1,18 @@
 {
-  "version": "2.1",
+  "version": "2.2",
   "date": "2026-12-04",
-  "notes": "全新图标 + 更新日志自动跟随 + 检查更新多源兜底\n- 图标换成黑洞 GB 量程版，自适应图标含单色层，通知小图标同步替换\n- 关于页更新日志自动拉取各版本说明\n- 检查更新多源：GitHub API → jsDelivr 清单 → 镜像",
-  "page": "https://github.com/2750763823/flow-terminator/releases/tag/v2.1",
+  "notes": [
+    "123 云盘支持登录态（设置里填 Cookie）",
+    "需登录/付费的分享给出明确提示"
+  ],
+  "page": "https://github.com/2750763823/flow-terminator/releases/latest",
   "apk": {
-    "name": "FlowTerminator-2.1.apk",
+    "name": "FlowTerminator-2.2.apk",
     "size": 328747,
-    "url": "https://api.github.com/repos/2750763823/flow-terminator/releases/assets/832149088",
+    "sha256": "8400d40a484d856c5ae5d4dc81aff3e108d34c4fd425b7f320dedad284e7a503",
     "urls": [
-      "https://api.github.com/repos/2750763823/flow-terminator/releases/assets/832149088",
-      "https://cdn.jsdelivr.net/gh/2750763823/flow-terminator@main/dist/FlowTerminator-2.1.apk",
-      "https://raw.gitmirror.com/2750763823/flow-terminator/main/dist/FlowTerminator-2.1.apk"
+      "https://cdn.jsdelivr.net/gh/2750763823/flow-terminator@main/dist/FlowTerminator-2.2.apk",
+      "https://raw.gitmirror.com/2750763823/flow-terminator/main/dist/FlowTerminator-2.2.apk"
     ]
   }
 }
