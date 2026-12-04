@@ -20,6 +20,26 @@ import java.net.URL;
  */
 public class Updater {
 
+    /** GitHub API 多源（国内直连常失败，按顺序兜底）。 */
+    private static final String[] API_LIST = {
+            "https://api.github.com/repos/%s/releases?per_page=%d",
+            "https://gh-proxy.com/https://api.github.com/repos/%s/releases?per_page=%d",
+            "https://ghfast.top/https://api.github.com/repos/%s/releases?per_page=%d"
+    };
+
+    /** 静态清单兜底：仓库根目录放 update.json（jsDelivr 加速）。 */
+    private static final String[] MANIFEST = {
+            "https://cdn.jsdelivr.net/gh/%s@main/update.json",
+            "https://fastly.jsdelivr.net/gh/%s@main/update.json"
+    };
+
+    /** 下载地址镜像前缀。 */
+    private static final String[] MIRROR_PREFIX = {
+            "",
+            "https://gh-proxy.com/",
+            "https://ghfast.top/"
+    };
+
     /** 检查结果。 */
     public static class Info {
         public String version = "";   // 远端版本号（去掉 v）
@@ -47,92 +67,149 @@ public class Updater {
         new Thread(() -> {
             java.util.List<Info> out = new java.util.ArrayList<>();
             String err = null;
-            try {
-                if (repo == null || repo.trim().isEmpty()) throw new Exception("没有配置仓库");
-                String api = "https://api.github.com/repos/" + repo.trim()
-                        + "/releases?per_page=" + Math.max(1, Math.min(30, max));
-                JSONArray arr = new JSONArray(get(api));
-                for (int i = 0; i < arr.length(); i++) {
-                    JSONObject o = arr.getJSONObject(i);
-                    Info it = new Info();
-                    it.version = strip(o.optString("tag_name"));
-                    it.notes = o.optString("body", "");
-                    String pub = o.optString("published_at", "");
-                    it.date = pub.length() >= 10 ? pub.substring(0, 10) : "";
-                    it.pageUrl = o.optString("html_url", "");
-                    JSONArray assets = o.optJSONArray("assets");
-                    if (assets != null) {
-                        for (int j = 0; j < assets.length(); j++) {
-                            JSONObject a = assets.getJSONObject(j);
-                            if (a.optString("name").toLowerCase().endsWith(".apk")) {
-                                it.size = a.optLong("size");
-                                it.name = a.optString("name");
-                                it.webUrl = a.optString("browser_download_url");
-                                it.url = "https://api.github.com/repos/" + repo.trim()
-                                        + "/releases/assets/" + a.optLong("id");
-                                break;
-                            }
-                        }
+            String r = repo == null ? "" : repo.trim();
+            if (r.isEmpty()) {
+                finish(ctx, cb, out, "没有配置仓库");
+                return;
+            }
+            for (String tmpl : API_LIST) {
+                try {
+                    String api = String.format(tmpl, r, Math.max(1, Math.min(30, max)));
+                    JSONArray arr = new JSONArray(get(api));
+                    for (int i = 0; i < arr.length(); i++) {
+                        Info it = parse(arr.getJSONObject(i), r);
+                        if (it != null) out.add(it);
                     }
-                    out.add(it);
+                    if (!out.isEmpty()) break;
+                } catch (Throwable e) {
+                    err = e.getMessage() == null ? e.toString() : e.getMessage();
                 }
-            } catch (Throwable e) {
-                err = e.getMessage() == null ? e.toString() : e.getMessage();
             }
-            final java.util.List<Info> res = out;
-            final String e2 = err;
-            if (ctx instanceof android.app.Activity) {
-                ((android.app.Activity) ctx).runOnUiThread(() -> cb.done(res, e2));
-            } else {
-                cb.done(res, e2);
+            if (out.isEmpty()) {
+                Info one = null;
+                for (String tmpl : MANIFEST) {
+                    try {
+                        JSONObject o = new JSONObject(get(String.format(tmpl, r)));
+                        one = parseManifest(o, r);
+                        if (one != null && !one.version.isEmpty()) break;
+                    } catch (Throwable e) {
+                        err = e.getMessage() == null ? e.toString() : e.getMessage();
+                    }
+                }
+                if (one != null && !one.version.isEmpty()) out.add(one);
             }
+            finish(ctx, cb, out, out.isEmpty() ? (err == null ? "拿不到版本信息" : err) : null);
         }).start();
+    }
+
+    private static void finish(Context ctx, HistCb cb, java.util.List<Info> list, String err) {
+        if (ctx instanceof android.app.Activity) {
+            ((android.app.Activity) ctx).runOnUiThread(() -> cb.done(list, err));
+        } else {
+            cb.done(list, err);
+        }
+    }
+
+    /** 解析一条 release。 */
+    private static Info parse(JSONObject o, String repo) {
+        try {
+            Info it = new Info();
+            it.version = strip(o.optString("tag_name"));
+            if (it.version.isEmpty()) return null;
+            it.notes = o.optString("body", "");
+            String pub = o.optString("published_at", "");
+            it.date = pub.length() >= 10 ? pub.substring(0, 10) : "";
+            it.pageUrl = o.optString("html_url", "");
+            long assetId = 0;
+            JSONArray assets = o.optJSONArray("assets");
+            if (assets != null) {
+                for (int j = 0; j < assets.length(); j++) {
+                    JSONObject a = assets.getJSONObject(j);
+                    if (a.optString("name").toLowerCase().endsWith(".apk")) {
+                        assetId = a.optLong("id");
+                        it.size = a.optLong("size");
+                        it.name = a.optString("name");
+                        it.webUrl = a.optString("browser_download_url");
+                        it.url = "https://api.github.com/repos/" + repo + "/releases/assets/" + assetId;
+                        break;
+                    }
+                }
+            }
+            if (it.url.isEmpty()) it.url = it.webUrl;
+            return it;
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    /** 解析 update.json 清单。 */
+    private static Info parseManifest(JSONObject o, String repo) {
+        try {
+            Info it = new Info();
+            it.version = strip(o.optString("version"));
+            it.notes = o.optString("notes", "");
+            it.date = o.optString("date", "");
+            it.pageUrl = o.optString("page", "");
+            JSONObject apk = o.optJSONObject("apk");
+            if (apk != null) {
+                it.name = apk.optString("name", "");
+                it.size = apk.optLong("size");
+                it.url = apk.optString("url", "");
+                it.webUrl = it.url;
+            }
+            return it;
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    /** 依次探活候选下载地址（含镜像前缀），返回第一个可用的。 */
+    private static String pickUrl(Info info) {
+        java.util.List<String> cands = new java.util.ArrayList<>();
+        if (!info.url.isEmpty()) {
+            for (String p : MIRROR_PREFIX) cands.add(p + info.url);
+        }
+        if (!info.webUrl.isEmpty() && !info.webUrl.equals(info.url)) cands.add(info.webUrl);
+        for (String u : cands) {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+                c.setConnectTimeout(6000);
+                c.setReadTimeout(6000);
+                c.setInstanceFollowRedirects(true);
+                c.setRequestProperty("Range", "bytes=0-0");
+                c.setRequestProperty("Accept", "application/octet-stream");
+                c.setRequestProperty("User-Agent", "DLTerminator-Updater");
+                int code = c.getResponseCode();
+                c.disconnect();
+                if (code == 200 || code == 206) return u;
+            } catch (Throwable ignored) {
+            }
+        }
+        return info.url;
     }
 
     /** 后台线程检查；回调在主线程。 */
     public static void check(Context ctx, String repo, Cb cb) {
-        new Thread(() -> {
+        history(ctx, repo, 3, (list, err) -> {
             Info info = null;
-            String err = null;
-            try {
-                if (repo == null || repo.trim().isEmpty()) throw new Exception("没有配置仓库");
-                String api = "https://api.github.com/repos/" + repo.trim() + "/releases/latest";
-                JSONObject o = new JSONObject(get(api));
-                info = new Info();
-                info.version = strip(o.optString("tag_name"));
-                info.notes = o.optString("body", "");
-                String pub = o.optString("published_at", "");
-                info.date = pub.length() >= 10 ? pub.substring(0, 10) : "";
-                info.pageUrl = o.optString("html_url", "");
-                JSONArray assets = o.optJSONArray("assets");
-                if (assets != null) {
-                    for (int i = 0; i < assets.length(); i++) {
-                        JSONObject a = assets.getJSONObject(i);
-                        String n = a.optString("name");
-                        if (n.toLowerCase().endsWith(".apk")) {
-                            info.webUrl = a.optString("browser_download_url");
-                            long id = a.optLong("id");
-                            info.url = id > 0
-                                    ? "https://api.github.com/repos/" + repo.trim()
-                                        + "/releases/assets/" + id
-                                    : info.webUrl;
-                            info.name = n;
-                            info.size = a.optLong("size");
-                            break;
-                        }
+            if (list != null && !list.isEmpty()) {
+                info = list.get(0);
+                final Info f = info;
+                new Thread(() -> {
+                    String u = pickUrl(f);
+                    f.url = u;
+                    if (ctx instanceof android.app.Activity) {
+                        ((android.app.Activity) ctx).runOnUiThread(() -> cb.done(f, null));
+                    } else {
+                        cb.done(f, null);
                     }
-                }
-                if (info.url.isEmpty()) throw new Exception("这个 release 里没有 APK 资源");
-            } catch (Throwable t) {
-                err = t.getMessage() == null ? t.toString() : t.getMessage();
+                }).start();
+            } else {
+                cb.done(null, err);
             }
-            final Info fInfo = info;
-            final String fErr = err;
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> cb.done(fInfo, fErr));
-        }).start();
+        });
     }
 
-    /** 本机版本号（versionName）。 */
     public static String localVersion(Context c) {
         try {
             PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
