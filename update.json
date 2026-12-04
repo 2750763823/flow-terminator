@@ -2,14 +2,13 @@
   "version": "2.2",
   "date": "2026-12-04",
   "notes": [
-    "123 云盘支持登录态（设置里填 Cookie）",
+    "123 云盘可以在 App 内直接登录并自动保存 Cookie",
     "需登录/付费的分享给出明确提示"
   ],
-  "page": "https://github.com/2750763823/flow-terminator/releases/latest",
+  "page": "https://github.com/2750763823/flow-terminator/releases/tag/v2.2",
   "apk": {
     "name": "FlowTerminator-2.2.apk",
     "size": 328747,
-    "sha256": "8400d40a484d856c5ae5d4dc81aff3e108d34c4fd425b7f320dedad284e7a503",
     "urls": [
       "https://cdn.jsdelivr.net/gh/2750763823/flow-terminator@main/dist/FlowTerminator-2.2.apk",
       "https://raw.gitmirror.com/2750763823/flow-terminator/main/dist/FlowTerminator-2.2.apk"
