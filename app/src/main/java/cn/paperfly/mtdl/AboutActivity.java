@@ -75,25 +75,28 @@ public class AboutActivity extends Activity {
         bindChangelog();
     }
 
-    /** 更新日志：先用本地缓存，随后异步拉远端最新 Release 的说明覆盖。 */
+    /** 更新日志：先显示缓存，随后异步拉取最近 5 个 Release 拼成多版本日志。 */
     private void bindChangelog() {
         final TextView log = findViewById(R.id.changelog);
         String cached = Prefs.notes();
         log.setText(cached.isEmpty() ? DEFAULT_LOG : cached);
         if (Prefs.updateRepo().isEmpty()) return;
-        Updater.check(this, Prefs.updateRepo(), (info, err) -> {
-            if (info == null) return;
+        Updater.history(this, Prefs.updateRepo(), 5, (list, err) -> {
+            if (list == null || list.isEmpty()) return;
             StringBuilder sb = new StringBuilder();
-            sb.append("v").append(info.version);
-            if (!info.date.isEmpty()) sb.append("   ").append(info.date);
-            sb.append("\n");
-            String notes = info.notes == null ? "" : info.notes.trim();
-            if (notes.isEmpty()) notes = "（该版本没有写更新说明）";
-            sb.append(notes.length() > 1200 ? notes.substring(0, 1200) + "…" : notes);
+            for (Updater.Info it : list) {
+                if (sb.length() > 0) sb.append("\n\n");
+                sb.append("v").append(it.version);
+                if (!it.date.isEmpty()) sb.append("   ").append(it.date);
+                String notes = it.notes == null ? "" : it.notes.trim();
+                if (notes.isEmpty()) notes = "（该版本没有写更新说明）";
+                if (notes.length() > 600) notes = notes.substring(0, 600) + "…";
+                sb.append("\n").append(notes);
+            }
             String text = sb.toString();
             log.setText(text);
             Prefs.setNotes(text);
-            Prefs.setNotesVer(info.version);
+            Prefs.setNotesVer(list.get(0).version);
         });
     }
 
