@@ -23,8 +23,8 @@ public class Updater {
     /** 检查结果。 */
     public static class Info {
         public String version = "";   // 远端版本号（去掉 v）
-        public String notes = "";
-        public String date = "";     // release 正文
+        public String notes = "";   // release 正文
+        public String date = "";    // published_at 的日期部分
         public String url = "";       // apk 下载地址
         public String name = "";      // apk 文件名
         public long size;             // 字节，未知为 0
@@ -34,6 +34,59 @@ public class Updater {
 
     public interface Cb {
         void done(Info info, String err);
+    }
+
+
+    /** 多版本历史（更新日志用）。 */
+    public interface HistCb {
+        void done(java.util.List<Info> list, String err);
+    }
+
+    /** 后台拉最近 max 个 release，按时间倒序；回调在主线程。 */
+    public static void history(Context ctx, String repo, int max, HistCb cb) {
+        new Thread(() -> {
+            java.util.List<Info> out = new java.util.ArrayList<>();
+            String err = null;
+            try {
+                if (repo == null || repo.trim().isEmpty()) throw new Exception("没有配置仓库");
+                String api = "https://api.github.com/repos/" + repo.trim()
+                        + "/releases?per_page=" + Math.max(1, Math.min(30, max));
+                JSONArray arr = new JSONArray(get(api));
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.getJSONObject(i);
+                    Info it = new Info();
+                    it.version = strip(o.optString("tag_name"));
+                    it.notes = o.optString("body", "");
+                    String pub = o.optString("published_at", "");
+                    it.date = pub.length() >= 10 ? pub.substring(0, 10) : "";
+                    it.pageUrl = o.optString("html_url", "");
+                    JSONArray assets = o.optJSONArray("assets");
+                    if (assets != null) {
+                        for (int j = 0; j < assets.length(); j++) {
+                            JSONObject a = assets.getJSONObject(j);
+                            if (a.optString("name").toLowerCase().endsWith(".apk")) {
+                                it.size = a.optLong("size");
+                                it.name = a.optString("name");
+                                it.webUrl = a.optString("browser_download_url");
+                                it.url = "https://api.github.com/repos/" + repo.trim()
+                                        + "/releases/assets/" + a.optLong("id");
+                                break;
+                            }
+                        }
+                    }
+                    out.add(it);
+                }
+            } catch (Throwable e) {
+                err = e.getMessage() == null ? e.toString() : e.getMessage();
+            }
+            final java.util.List<Info> res = out;
+            final String e2 = err;
+            if (ctx instanceof android.app.Activity) {
+                ((android.app.Activity) ctx).runOnUiThread(() -> cb.done(res, e2));
+            } else {
+                cb.done(res, e2);
+            }
+        }).start();
     }
 
     /** 后台线程检查；回调在主线程。 */
