@@ -1,0 +1,11 @@
+{
+  "version": "2.1",
+  "date": "2026-12-04",
+  "notes": "全新图标 + 更新日志自动跟随 + 检查更新多源兜底\n- 图标换成黑洞 GB 量程版，自适应图标含单色层，通知小图标同步替换\n- 关于页更新日志自动拉取各版本说明\n- 检查更新多源：GitHub API → 镜像 → 本清单",
+  "page": "https://github.com/2750763823/flow-terminator/releases/tag/v2.1",
+  "apk": {
+    "name": "FlowTerminator-2.1.apk",
+    "size": 328747,
+    "url": "https://api.github.com/repos/2750763823/flow-terminator/releases/assets/832143795"
+  }
+}
