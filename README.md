@@ -44,3 +44,29 @@ gh release delete v2.0 --repo 2750763823/flow-terminator --yes --cleanup-tag
 ```
 
 - 换版本要改的地方：`VCODE`（每次 +1，否则装不上）、`VNAME`、`AboutActivity` 里的更新日志
+
+## 检查更新的多源兜底
+
+App 侧顺序（`Updater.java`）：
+
+1. `https://api.github.com/repos/{repo}/releases` 直连
+2. `https://gh-proxy.com/` + 同上地址
+3. `https://ghfast.top/` + 同上地址
+4. 静态清单 `https://cdn.jsdelivr.net/gh/{repo}@main/update.json`（再退 `fastly.jsdelivr.net`）
+
+拿到版本信息后还会对下载地址逐一探活（`Range: bytes=0-0`，2xx 即用）：
+release 资产直链 → 各镜像前缀拼接 → `dist/` 里的仓库副本（jsDelivr / gitmirror）。
+
+## 发一版（含清单）
+
+```bash
+cd mtdl
+VCODE=40 VNAME=2.2 bash build.sh
+cp build/DLTerminator-*.apk /tmp/FlowTerminator-2.2.apk
+cp /tmp/FlowTerminator-2.2.apk dist/FlowTerminator-2.2.apk
+gh release create v2.2 /tmp/FlowTerminator-2.2.apk -R 2750763823/flow-terminator \
+  --title "流量终结者 2.2" --notes "这里写的内容 = App 里的更新日志"
+```
+
+然后更新仓库根的 `update.json`（version / date / notes / apk.size / apk.urls），
+并把 `dist/FlowTerminator-<ver>.apk` 一起提交，jsDelivr 那条兜底才有效。
