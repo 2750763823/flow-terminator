@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:padding="14dp" android:background="@drawable/bg_notif">
+
+    <TextView
+        android:id="@+id/nIcon"
+        android:layout_width="40dp" android:layout_height="40dp"
+        android:gravity="center" android:text="↓"
+        android:textColor="#FFFFFFFF" android:textSize="18sp"
+        android:background="@drawable/bg_arrow_badge"/>
+
+    <LinearLayout
+        android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:orientation="vertical"
+        android:layout_marginStart="12dp">
+
+        <TextView
+            android:id="@+id/nTitle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="下载完成" android:textColor="#FFF2F6FF"
+            android:textSize="14sp" android:singleLine="true"/>
+
+        <TextView
+            android:id="@+id/nName"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="" android:textColor="#FF9FB0CC"
+            android:textSize="12sp" android:singleLine="true" android:ellipsize="middle"/>
+
+        <TextView
+            android:id="@+id/nMeta"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="" android:textColor="#FF7E8DA6"
+            android:textSize="11sp" android:singleLine="true"/>
+    </LinearLayout>
+</LinearLayout>

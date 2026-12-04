@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_sheet"
+    android:paddingStart="20dp" android:paddingEnd="20dp"
+    android:paddingTop="10dp" android:paddingBottom="24dp">
+
+    <View
+        android:layout_width="44dp" android:layout_height="5dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="14dp"
+        android:background="@drawable/bg_handle"/>
+
+    <TextView
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="粘贴直链" android:textColor="@color/fg"
+        android:textSize="20sp" android:fontFamily="sans-serif-medium"/>
+
+    <TextView
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:layout_marginBottom="16dp"
+        android:text="支持 HTTP / HTTPS，自动识别文件名与大小"
+        android:textColor="@color/fg_dim" android:textSize="12sp"/>
+
+    <TextView
+        android:id="@+id/hint"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:textColor="@color/accent" android:textSize="12sp"
+        android:visibility="gone"/>
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:background="@drawable/bg_field"
+        android:paddingStart="14dp" android:paddingEnd="8dp"
+        android:paddingTop="4dp" android:paddingBottom="4dp">
+
+        <EditText
+            android:id="@+id/url"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="https://…/file.apk"
+            android:textColor="@color/fg" android:textColorHint="@color/fg_dim"
+            android:textSize="14sp"
+            android:background="@null"
+            android:inputType="textUri"
+            android:maxLines="2"/>
+
+        <TextView
+            android:id="@+id/btnPaste"
+            android:layout_width="wrap_content" android:layout_height="36dp"
+            android:gravity="center"
+            android:text="粘贴" android:textColor="@color/accent"
+            android:textSize="12sp" android:fontFamily="sans-serif-medium"
+            android:background="@drawable/bg_paste"
+            android:paddingStart="12dp" android:paddingEnd="12dp"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginTop="18dp"
+        android:layout_marginBottom="8dp">
+        <TextView
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:text="线程数"
+            android:textColor="@color/fg" android:textSize="14sp"
+            android:fontFamily="sans-serif-medium"/>
+        <TextView
+            android:id="@+id/threadHint"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="1 – 64，默认拉满，越多越快"
+            android:textColor="@color/fg_dim" android:textSize="12sp"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/btnMinus"
+            android:layout_width="44dp" android:layout_height="44dp"
+            android:gravity="center" android:text="−"
+            android:textColor="@color/fg" android:textSize="20sp"
+            android:background="@drawable/bg_stepper"/>
+
+        <SeekBar
+            android:id="@+id/threadBar"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:layout_marginStart="4dp" android:layout_marginEnd="4dp"
+            android:max="63" android:progress="31"
+            android:progressTint="@color/accent"
+            android:thumbTint="@color/accent"/>
+
+        <TextView
+            android:id="@+id/btnPlus"
+            android:layout_width="44dp" android:layout_height="44dp"
+            android:gravity="center" android:text="＋"
+            android:textColor="@color/fg" android:textSize="20sp"
+            android:background="@drawable/bg_stepper"/>
+
+        <TextView
+            android:id="@+id/threadVal"
+            android:layout_width="48dp" android:layout_height="wrap_content"
+            android:gravity="end" android:text="32"
+            android:textColor="@color/fg" android:textSize="14sp"
+            android:fontFamily="sans-serif-medium"/>
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent" android:layout_height="1dp"
+        android:layout_marginTop="16dp" android:layout_marginBottom="14dp"
+        android:background="#1AFFFFFF"/>
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginBottom="8dp">
+        <TextView
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="保存到" android:textColor="@color/fg_dim" android:textSize="12sp"/>
+        <TextView
+            android:id="@+id/savePath"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:gravity="end"
+            android:text="Android/data/cn.paperfly.mtdl/files/Download"
+            android:textColor="@color/fg" android:textSize="12sp"
+            android:maxLines="1" android:ellipsize="start"/>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/btnStart"
+        android:layout_width="match_parent" android:layout_height="52dp"
+        android:layout_marginTop="10dp"
+        android:gravity="center" android:text="开始下载"
+        android:textColor="@color/bg" android:textSize="16sp"
+        android:fontFamily="sans-serif-medium"
+        android:background="@drawable/bg_cta"/>
+</LinearLayout>
