@@ -20,6 +20,9 @@ import java.security.NoSuchAlgorithmException;
 /** 关于：版本、构建信息、签名指纹、引擎参数与更新日志。 */
 public class AboutActivity extends Activity {
 
+    /** 拿不到远端时的兜底文案。 */
+    private static final String DEFAULT_LOG = "v2.1   全新黑洞图标与自适应图标";
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -69,7 +72,29 @@ public class AboutActivity extends Activity {
                 + Prefs.maxTasks() + " 个任务");
         addRow(box, "保存目录", TaskStore.downloadDir(this).getAbsolutePath());
 
-        ((TextView) findViewById(R.id.changelog)).setText("2.0  添加启动动画");
+        bindChangelog();
+    }
+
+    /** 更新日志：先用本地缓存，随后异步拉远端最新 Release 的说明覆盖。 */
+    private void bindChangelog() {
+        final TextView log = findViewById(R.id.changelog);
+        String cached = Prefs.notes();
+        log.setText(cached.isEmpty() ? DEFAULT_LOG : cached);
+        if (Prefs.updateRepo().isEmpty()) return;
+        Updater.check(this, Prefs.updateRepo(), (info, err) -> {
+            if (info == null) return;
+            StringBuilder sb = new StringBuilder();
+            sb.append("v").append(info.version);
+            if (!info.date.isEmpty()) sb.append("   ").append(info.date);
+            sb.append("\n");
+            String notes = info.notes == null ? "" : info.notes.trim();
+            if (notes.isEmpty()) notes = "（该版本没有写更新说明）";
+            sb.append(notes.length() > 1200 ? notes.substring(0, 1200) + "…" : notes);
+            String text = sb.toString();
+            log.setText(text);
+            Prefs.setNotes(text);
+            Prefs.setNotesVer(info.version);
+        });
     }
 
     /** 「检查更新 ›」行：GitHub Releases。 */
