@@ -92,4 +92,21 @@ public class Prefs {
     public static void setToken(String service, String v) {
         s().edit().putString("tok_" + service, v == null ? "" : v.trim()).apply();
     }
+
+    /** 最近一次从远端拿到的更新日志（离线时兜底显示）。 */
+    public static String notes() {
+        return s() == null ? "" : s().getString("notes", "");
+    }
+
+    public static void setNotes(String v) {
+        if (s() != null) s().edit().putString("notes", v == null ? "" : v).apply();
+    }
+
+    public static String notesVer() {
+        return s() == null ? "" : s().getString("notes_ver", "");
+    }
+
+    public static void setNotesVer(String v) {
+        if (s() != null) s().edit().putString("notes_ver", v == null ? "" : v).apply();
+    }
 }
