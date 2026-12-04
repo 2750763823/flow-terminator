@@ -14,12 +14,14 @@
 
         <FrameLayout
             android:id="@+id/ring"
-            android:layout_width="96dp" android:layout_height="96dp"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
             android:background="@drawable/bg_logo_ring">
 
             <TextView
                 android:id="@+id/arrow"
-                android:layout_width="56dp" android:layout_height="56dp"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
                 android:layout_gravity="center"
                 android:background="@drawable/bg_arrow_badge"
                 android:gravity="center"
@@ -27,25 +29,12 @@
                 android:textColor="#FFFFFFFF"
                 android:textSize="30sp"
                 android:fontFamily="sans-serif-medium"/>
-        
-    <TextView
-        android:id="@+id/skip"
-        android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_gravity="top|end"
-        android:layout_marginTop="22dp" android:layout_marginEnd="16dp"
-        android:paddingStart="14dp" android:paddingEnd="14dp"
-        android:paddingTop="8dp" android:paddingBottom="8dp"
-        android:minHeight="44dp"
-        android:gravity="center"
-        android:text="跳过 1.5s"
-        android:textColor="#B3FFFFFF"
-        android:textSize="12sp"
-        android:background="@drawable/bg_paste"/>
-</FrameLayout>
+        </FrameLayout>
 
         <TextView
             android:id="@+id/logo"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="流量够么"
             android:textColor="#FFF2F6FF"
@@ -55,7 +44,8 @@
 
         <TextView
             android:id="@+id/sub"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="多线程分段下载 · 断点续传 · 最多 64 线程"
             android:textColor="#8CFFFFFF"
@@ -64,13 +54,15 @@
 
         <View
             android:id="@+id/loadBar"
-            android:layout_width="0dp" android:layout_height="3dp"
+            android:layout_width="0dp"
+            android:layout_height="3dp"
             android:layout_marginTop="28dp"
             android:background="@drawable/bg_cta"/>
     </LinearLayout>
 
     <TextView
-        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="28dp"
         android:text="DLTERMINATOR"
@@ -80,11 +72,15 @@
 
     <TextView
         android:id="@+id/skip"
-        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:layout_gravity="top|end"
-        android:layout_marginTop="22dp" android:layout_marginEnd="16dp"
-        android:paddingStart="14dp" android:paddingEnd="14dp"
-        android:paddingTop="8dp" android:paddingBottom="8dp"
+        android:layout_marginTop="22dp"
+        android:layout_marginEnd="16dp"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
         android:minHeight="44dp"
         android:gravity="center"
         android:text="跳过 1.5s"
