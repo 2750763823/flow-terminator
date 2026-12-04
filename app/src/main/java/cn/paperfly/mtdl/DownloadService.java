@@ -149,7 +149,7 @@ public class DownloadService extends Service {
         rv.setTextViewText(R.id.nMeta, meta);
 
         Notification n = new Notification.Builder(this, CH)
-                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setSmallIcon(R.drawable.ic_notif)
                 .setContentTitle(title)
                 .setContentText(name)
                 .setCustomContentView(rv)
@@ -269,7 +269,7 @@ public class DownloadService extends Service {
         rv.setTextViewText(R.id.pSpeed, speed);
 
         return new Notification.Builder(this, CH)
-                .setSmallIcon(android.R.drawable.stat_sys_download)
+                .setSmallIcon(R.drawable.ic_notif)
                 .setContentTitle("流量终结者")
                 .setContentText(text)
                 .setCustomContentView(rv)
