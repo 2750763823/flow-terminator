@@ -70,7 +70,10 @@ public class Resolver {
         if (u.isEmpty()) throw new Err(Err.FAIL, "链接为空");
         String host = hostOf(u);
 
-        if (is123(u, host)) return pan123(u, pwd);
+        if (is123(u, host)) {
+            LOGIN123 = Prefs.pan123Cookie();
+            return pan123(u, pwd);
+        }
         if (isLanzou(host)) return lanzou(u, pwd);
         if (host.contains("alipan.com") || host.contains("aliyundrive.com")) return ali(u, pwd);
         if (host.contains("quark.cn") || host.contains("pan.uc.cn") || host.contains("drive.uc.cn"))
@@ -128,9 +131,11 @@ public class Resolver {
                 || host.contains("123912.com") || host.contains("123pan.cc");
     }
 
-    private static boolean isLanzou(String host) {
-        return host.contains("lanzou") || host.contains("lan.zou")
-                || host.equals("lanzn.com") || host.equals("lanzn.cn");
+    static boolean isLanzou(String host) {
+        return host.contains("lanzou") || host.contains("lanzoum") || host.contains("lan.zou")
+                || host.contains("lanzn.com") || host.contains("lanzn.cn") || host.contains("lanzoux")
+                || host.contains("lanzoui") || host.contains("lanzouw") || host.contains("lanzouy")
+                || host.contains("lanzouf") || host.contains("lanzoup") || host.contains("lanzoux");
     }
 
     /** 必须带登录态/会员才能拿直链的网盘。 */
@@ -187,6 +192,8 @@ public class Resolver {
 
     // ---------------------------------------------------------------- 123 云盘
 
+    private static volatile String LOGIN123 = null;
+
     private static final String B62 = "Tvd3hHA9QEkom14xpfaBJwgFYGPXn2sWCNORDr80KuUSl7bZcetizL5q6yVj";
 
     private static long base62(String s) {
@@ -210,7 +217,7 @@ public class Resolver {
             if (uid <= 0) {
                 // 网关兜底查一次
                 JSONObject g = new JSONObject(get(PAN123_HOSTS[0] + "/gsb/s/share-key?shareKey="
-                        + enc(key), referer, null));
+                        + enc(key), referer, LOGIN123));
                 uid = g.optJSONObject("info") == null ? 0
                         : g.getJSONObject("info").optJSONObject("data") == null ? 0
                         : g.getJSONObject("info").getJSONObject("data").optLong("UserID", 0);
@@ -224,7 +231,7 @@ public class Resolver {
             String host = PAN123_HOSTS[0];
             for (String h : PAN123_HOSTS) {
                 try {
-                    JSONObject t = new JSONObject(getStrict(h + q, h + "/s/" + key + ".html", null));
+                    JSONObject t = new JSONObject(getStrict(h + q, h + "/s/" + key + ".html", LOGIN123));
                     host = h;
                     r = t;
                     if (t.optInt("code", -1) != 404) break;
@@ -264,7 +271,7 @@ public class Resolver {
             body.put("shareKey", key);
             if (pwd != null && !pwd.isEmpty()) body.put("SharePwd", pwd);
             JSONObject d = new JSONObject(post(host + "/api/v2/share/download/info",
-                    body.toString(), host + "/s/" + key + ".html", null));
+                    body.toString(), host + "/s/" + key + ".html", LOGIN123));
             int dc = d.optInt("code", -1);
             if (dc != 0) {
                 String m = d.optString("message", "");
@@ -272,6 +279,8 @@ public class Resolver {
                     throw new Err(Err.QUOTA, m.isEmpty() ? "分享方提取流量包不足" : m);
                 }
                 if (dc == 5103) throw new Err(Err.NEED_PWD, "需要提取码");
+                if (m.contains("登录") || m.contains("注册") || dc == 401)
+                    throw new Err(Err.NEED_LOGIN, m.isEmpty() ? "该分享需要登录 123 云盘账号" : m);
                 throw new Err(Err.FAIL, "直链获取失败（" + dc + "）" + m);
             }
             JSONObject dd = d.optJSONObject("data");
@@ -321,13 +330,13 @@ public class Resolver {
 
     private static Out lanzou(String u, String pwd) throws Err {
         try {
-            String page = get(u, u, null);
+            String page = get(u, u, Prefs.token("lanzou"));
             // 有 iframe 时进内层
             Matcher f = Pattern.compile("src=\"([^\"]*?lanzou[^\"]*?)\"").matcher(page);
             if (page.length() < 4000 && f.find()) {
                 String inner = f.group(1);
                 if (inner.startsWith("/")) inner = "https://" + hostOf(u) + inner;
-                page = get(inner, u, null);
+                page = get(inner, u, Prefs.token("lanzou"));
             }
             Matcher s = Pattern.compile("sign\\s*=\\s*'([^']+)'").matcher(page);
             Matcher a = Pattern.compile("ajaxdata\\s*=\\s*'([^']+)'").matcher(page);
@@ -348,7 +357,7 @@ public class Resolver {
             if (pwd != null && !pwd.isEmpty()) body += "&p=" + enc(pwd);
             Matcher hd = Pattern.compile("https?://[^/]+").matcher(u);
             String origin = hd.find() ? hd.group() : "https://www.lanzoui.com";
-            JSONObject r = new JSONObject(getPost(origin + "/ajaxm.php?file=" + fileId, body, u, null));
+            JSONObject r = new JSONObject(getPost(origin + "/ajaxm.php?file=" + fileId, body, u, Prefs.token("lanzou")));
             int code = r.optInt("zt", -1);
             if (code != 1) {
                 String m = r.optString("inf", "");
