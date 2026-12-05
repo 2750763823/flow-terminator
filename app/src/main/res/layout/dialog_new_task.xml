@@ -29,7 +29,7 @@
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginBottom="10dp"
         android:textColor="@color/accent" android:textSize="12sp"
-        android:visibility="gone"/>
+        android:visibility="visible"/>
 
     <LinearLayout
         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -120,6 +120,23 @@
         <TextView
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:text="保存到" android:textColor="@color/fg_dim" android:textSize="12sp"/>
+
+
+        <EditText
+            android:id="@+id/pwd"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_field"
+            android:hint="提取码（网盘链接有密码时填这里）"
+            android:inputType="text"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:textColor="#FFE8EDF5"
+            android:textColorHint="#FF8A94A6"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/savePath"
             android:layout_width="0dp" android:layout_height="wrap_content"
