@@ -21,7 +21,7 @@ import java.security.NoSuchAlgorithmException;
 public class AboutActivity extends Activity {
 
     /** 拿不到远端时的兜底文案。 */
-    private static final String DEFAULT_LOG = "v2.1   全新黑洞图标与自适应图标";
+    private static final String DEFAULT_LOG = "各个网盘解析优化";
 
     @Override
     protected void onCreate(Bundle b) {
