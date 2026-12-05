@@ -57,9 +57,14 @@ public class SettingsActivity extends Activity {
         resolver.setText(Prefs.resolver());
         cookie.setText(Prefs.cookie());
         android.widget.EditText tokAli = findViewById(R.id.tokAli);
+        android.widget.EditText tok123 = findViewById(R.id.tok123);
         android.widget.EditText tokQuark = findViewById(R.id.tokQuark);
         android.widget.EditText tokBaidu = findViewById(R.id.tokBaidu);
         tokAli.setText(Prefs.token("ali"));
+        buildLogins();
+        buildLogins();
+        buildLogins();
+        tok123.setText(Prefs.pan123Cookie());
         tokQuark.setText(Prefs.token("quark"));
         tokBaidu.setText(Prefs.token("baidu"));
         TextView state = findViewById(R.id.resolveState);
@@ -87,6 +92,7 @@ public class SettingsActivity extends Activity {
             Prefs.setResolver(svc);
             Prefs.setCookie(cookie.getText().toString());
             Prefs.setToken("ali", tokAli.getText().toString());
+            Prefs.setPan123Cookie(tok123.getText().toString());
             Prefs.setToken("quark", tokQuark.getText().toString());
             Prefs.setToken("baidu", tokBaidu.getText().toString());
             Toast.makeText(this, "已保存解析设置", Toast.LENGTH_SHORT).show();
@@ -128,5 +134,76 @@ public class SettingsActivity extends Activity {
         } catch (Throwable e) {
             return "点击查看详情";
         }
+    }
+
+    private void login(int id, final String key, final String url,
+                       final String domain, final String marker) {
+        login(id, key, url, domain, marker, "");
+    }
+
+    private void login(int id, final String key, final String url,
+                       final String domain, final String marker, final String ua) {
+        findViewById(id).setOnClickListener(new android.view.View.OnClickListener() {
+            @Override public void onClick(android.view.View v) {
+                android.content.Intent it = new android.content.Intent(
+                        SettingsActivity.this, LoginActivity.class);
+                it.putExtra(LoginActivity.EXTRA_KEY, key);
+                it.putExtra(LoginActivity.EXTRA_URL, url);
+                it.putExtra(LoginActivity.EXTRA_DOMAIN, domain);
+                it.putExtra(LoginActivity.EXTRA_MARKER, marker);
+                it.putExtra("ua", ua);
+                startActivity(it);
+            }
+        });
+    }
+
+    private static final String[][] LOGINS = {
+        {"123 云盘", "pan123", "https://www.123pan.com/", "https://www.123pan.com", "_token="},
+        {"夸克网盘", "quark", "https://pan.quark.cn/", "https://pan.quark.cn", "__pus|__puus", "desktop"},
+        {"UC 网盘", "uc", "https://drive.uc.cn/", "https://drive.uc.cn", "__pus"},
+        {"百度网盘", "baidu", "https://pan.baidu.com/", "https://pan.baidu.com", "BDUSS"},
+        {"阿里云盘", "ali", "https://www.alipan.com/", "https://www.alipan.com", ""},
+        {"迅雷云盘", "xunlei", "https://pan.xunlei.com/", "https://pan.xunlei.com", ""},
+        {"天翼云盘", "tianyi", "https://cloud.189.cn/", "https://cloud.189.cn", ""},
+        {"移动云盘", "yidong", "https://yun.139.com/", "https://yun.139.com", ""},
+        {"联通云盘", "liantong", "https://pan.wo.cn/", "https://pan.wo.cn", ""},
+        {"腾讯微云", "weiyun", "https://www.weiyun.com/", "https://www.weiyun.com", ""},
+        {"115 网盘", "115", "https://115.com/", "https://115.com", ""},
+        {"蓝奏云", "lanzou", "https://wwaxy.lanzoum.com/", "https://wwaxy.lanzoum.com", ""},
+        {"蓝奏云优享版", "lanzouyx", "https://www.ilanzou.com/", "https://www.ilanzou.com", ""},
+        {"小飞机网盘", "xfj", "https://www.feijipan.com/", "https://www.feijipan.com", ""},
+        {"城通网盘", "ctfile", "https://www.ctfile.com/", "https://www.ctfile.com", ""},
+        {"PikPak", "pikpak", "https://mypikpak.com/", "https://mypikpak.com", ""},
+        {"光鸭云盘", "guangya", "https://www.guangyapan.com/", "https://www.guangyapan.com", ""}
+    };
+
+    private void buildLogins() {
+        android.widget.LinearLayout box = (android.widget.LinearLayout) findViewById(R.id.loginBox);
+        box.removeAllViews();
+        float d = getResources().getDisplayMetrics().density;
+        for (final String[] it : LOGINS) {
+            android.widget.Button bt = new android.widget.Button(this);
+            bt.setText("登录 " + it[0] + "（自动存 Cookie）");
+            bt.setTextSize(13);
+            bt.setTextColor(0xFFFFFFFF);
+            bt.setBackgroundResource(R.drawable.bg_cta);
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(-1, (int) (44 * d));
+            lp.topMargin = (int) (6 * d);
+            bt.setLayoutParams(lp);
+            bt.setOnClickListener(new android.view.View.OnClickListener() {
+                @Override public void onClick(android.view.View v) { openLogin(it); }
+            });
+            box.addView(bt);
+        }
+    }
+
+    private void openLogin(String[] it) {
+        android.content.Intent i2 = new android.content.Intent(this, LoginActivity.class);
+        i2.putExtra(LoginActivity.EXTRA_KEY, it[1]);
+        i2.putExtra(LoginActivity.EXTRA_URL, it[2]);
+        i2.putExtra(LoginActivity.EXTRA_DOMAIN, it[3]);
+        i2.putExtra(LoginActivity.EXTRA_MARKER, it[4]);
+        i2.putExtra("ua", it.length > 5 ? it[5] : "");
+        startActivity(i2);
     }
 }
