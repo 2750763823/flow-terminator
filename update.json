@@ -1,19 +1,15 @@
 {
   "version": "2.2",
   "date": "2026-12-05",
-  "notes": [
-    "17 个网盘支持 App 内登录自动存 Cookie",
-    "蓝奏云解析带登录态",
-    "修复粘贴后自动开始下载",
-    "默认线程 16"
-  ],
+  "notes": "各个网盘解析优化",
   "page": "https://github.com/2750763823/flow-terminator/releases/tag/v2.2",
   "apk": {
     "name": "FlowTerminator-2.2.apk",
-    "size": 328747,
+    "size": 332843,
     "urls": [
       "https://cdn.jsdelivr.net/gh/2750763823/flow-terminator@main/dist/FlowTerminator-2.2.apk",
       "https://raw.gitmirror.com/2750763823/flow-terminator/main/dist/FlowTerminator-2.2.apk"
-    ]
+    ],
+    "sha256": "cecdc718b605900f4b5b37e2566390cadd8e5b31796a9af5947a7c414740a040"
   }
 }
