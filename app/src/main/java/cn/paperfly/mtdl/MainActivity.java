@@ -50,6 +50,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        LogStore.init(this);
+        LogStore.installCrashHandler(this);
+        LogStore.d("Main", "onCreate");
         setContentView(R.layout.activity_main);
         TaskStore.init(this);
         Prefs.init(this);
@@ -168,6 +171,7 @@ public class MainActivity extends Activity {
         });
         findViewById(R.id.mineSettings).setOnClickListener(v ->
                 startActivity(new Intent(this, SettingsActivity.class)));
+        findViewById(R.id.mineLog).setOnClickListener(x -> startActivity(new android.content.Intent(this, LogActivity.class)));
         findViewById(R.id.mineAbout).setOnClickListener(v ->
                 startActivity(new Intent(this, AboutActivity.class)));
 
@@ -692,6 +696,8 @@ public class MainActivity extends Activity {
             return;
         }
         Resolver.Err err = (Resolver.Err) e;
+        LogStore.e("Resolve", "kind=" + err.kind + " url=" + url + " msg=" + err.getMessage());
+        LogStore.e("Resolve", "kind=" + err.kind + " url=" + url + " msg=" + err.getMessage());
         if (Resolver.isLanzou(url)) {
             pendingThreads = threads;
             pendingSheet = sheet;
