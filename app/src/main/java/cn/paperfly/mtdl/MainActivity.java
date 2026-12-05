@@ -26,6 +26,12 @@ import java.util.List;
 
 public class MainActivity extends Activity {
 
+    private static final int LANZOU_WEB = 1001;
+    private int pendingThreads = 16;
+    private String pendingPwd = "";
+    private static final int PWD_FIELD = 7;
+    private android.app.Dialog pendingSheet;
+
     private TaskAdapter adapter;
     private ListView list;
     private TextView subtitle, empty, statusText, statusSpeed, btnAllPause;
@@ -493,6 +499,8 @@ public class MainActivity extends Activity {
         EditText url = v.findViewById(R.id.url);
         if (prefill != null && !prefill.isEmpty()) {
             url.setText(prefill);
+            final EditText pf = v.findViewById(R.id.pwd);
+            if (pf != null) pf.setVisibility(android.view.View.VISIBLE);
             url.setSelection(prefill.length());
         }
         TextView threadVal = v.findViewById(R.id.threadVal);
@@ -532,8 +540,10 @@ public class MainActivity extends Activity {
             if (c != null) url.setText(c);
         });
         TextView hint = v.findViewById(R.id.hint);
+        final EditText pwdField = v.findViewById(R.id.pwd);
         url.addTextChangedListener(new android.text.TextWatcher() {
-            public void afterTextChanged(android.text.Editable e) {
+            @Override public void afterTextChanged(android.text.Editable e) {
+                if (pwdField != null) pwdField.setVisibility(android.view.View.VISIBLE);
                 String u = e == null ? "" : e.toString().trim();
                 if (u.startsWith("http") && Resolver.isCloudUrl(u)) {
                     hint.setVisibility(View.VISIBLE);
@@ -606,29 +616,9 @@ public class MainActivity extends Activity {
     }
 
     private void addFromUrl(String url) {
-        if (!Resolver.isCloudUrl(url)) {
-            Task t = new Task(url, Prefs.defaultThreads());
-            TaskStore.add(t);
-            startService(new Intent(this, DownloadService.class));
-            refresh();
-            Toast.makeText(this, "已添加任务", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        Toast.makeText(this, "正在解析 " + Resolver.kindOfUrl(url) + " 链接…", Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
-            try {
-                Resolver.Out o = Resolver.resolve(this, url, "");
-                runOnUiThread(() -> {
-                    TaskStore.add(makeTask(o, Prefs.defaultThreads()));
-                    startService(new Intent(this, DownloadService.class));
-                    refresh();
-                    Toast.makeText(this, "已添加：" + (o.name == null || o.name.isEmpty()
-                            ? o.kind : o.name), Toast.LENGTH_SHORT).show();
-                });
-            } catch (Throwable e) {
-                runOnUiThread(() -> handleResolveError(url, e, null, Prefs.defaultThreads()));
-            }
-        }).start();
+        // 不自动建任务、不自动起下载：统一进「新建下载」弹窗，由用户确认线程与开始
+        if (url == null || !url.trim().startsWith("http")) return;
+        showAdd(url.trim());
     }
 
     /** 当前是否在 Wi-Fi 上。 */
@@ -658,6 +648,7 @@ public class MainActivity extends Activity {
 
     /** 提交任务：网盘链接先解析，需要提取码时弹框。 */
     private void submit(android.app.Dialog d, String url, int threads, boolean closeOnDone) {
+        String pwd = pwdOf(d);
         if (!Resolver.isCloudUrl(url)) {
             TaskStore.add(new Task(url, threads));
             startService(new Intent(this, DownloadService.class));
@@ -671,7 +662,7 @@ public class MainActivity extends Activity {
         Toast.makeText(this, "正在解析 " + Resolver.kindOfUrl(url) + "…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
-                Resolver.Out o = Resolver.resolve(this, url, "");
+                Resolver.Out o = Resolver.resolve(this, url, pwd);
                 runOnUiThread(() -> {
                     TaskStore.add(makeTask(o, threads));
                     startService(new Intent(this, DownloadService.class));
@@ -679,18 +670,37 @@ public class MainActivity extends Activity {
                     refresh();
                 });
             } catch (Throwable e) {
-                runOnUiThread(() -> handleResolveError(url, e, d, threads));
+                final String pp = pwd;
+                runOnUiThread(() -> handleResolveError(url, pp, e, d, threads));
             }
         }).start();
     }
 
+    private String pwdOf(android.app.Dialog d) {
+        try {
+            EditText et = d.findViewById(R.id.pwd);
+            return et == null ? "" : et.getText().toString().trim();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
     /** 解析失败：按原因给不同处理。 */
-    private void handleResolveError(String url, Throwable e, android.app.Dialog sheet, int threads) {
+    private void handleResolveError(String url, String pwd, Throwable e, android.app.Dialog sheet, int threads) {
         if (!(e instanceof Resolver.Err)) {
             Toast.makeText(this, "解析失败：" + e, Toast.LENGTH_LONG).show();
             return;
         }
         Resolver.Err err = (Resolver.Err) e;
+        if (Resolver.isLanzou(url)) {
+            pendingThreads = threads;
+            pendingSheet = sheet;
+            Toast.makeText(this, "蓝奏云需要浏览器校验，正在解析…", Toast.LENGTH_SHORT).show();
+            pendingPwd = pwd == null ? "" : pwd;
+            startActivityForResult(new Intent(this, LanzouWebActivity.class)
+                    .putExtra("url", url).putExtra("pwd", pendingPwd), LANZOU_WEB);
+            return;
+        }
         if (err.kind == Resolver.Err.NEED_PWD) {
             EditText et = new EditText(this);
             et.setHint("提取码 / 密码");
@@ -699,7 +709,7 @@ public class MainActivity extends Activity {
                     .setView(et)
                     .setNegativeButton("取消", null)
                     .setPositiveButton("确定", (dd, w) -> {
-                        String pwd = et.getText().toString().trim();
+                        String p2 = et.getText().toString().trim();
                         new Thread(() -> {
                             try {
                                 Resolver.Out o = Resolver.resolve(this, url, pwd);
@@ -802,5 +812,26 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         h.removeCallbacks(poll);
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != LANZOU_WEB) return;
+        if (res == RESULT_OK && data != null && data.getStringExtra("url") != null) {
+            String direct = data.getStringExtra("url");
+            Toast.makeText(this, "已解析到直链，开始下载", Toast.LENGTH_SHORT).show();
+            TaskStore.add(new Task(direct, pendingThreads));
+            startService(new Intent(this, DownloadService.class));
+            if (pendingSheet != null) pendingSheet.dismiss();
+            refresh();
+        } else {
+            String err = data != null ? data.getStringExtra("err") : null;
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("蓝奏云解析失败")
+                    .setMessage(err == null ? "没有拿到直链，请稍后重试" : err)
+                    .setPositiveButton("知道了", null)
+                    .show();
+        }
     }
 }
