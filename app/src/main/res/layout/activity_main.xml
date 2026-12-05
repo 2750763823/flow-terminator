@@ -262,6 +262,36 @@
                     android:text="设置 ›" android:textColor="@color/fg" android:textSize="15sp"/>
 
                 <TextView
+
+
+                    android:id="@+id/mineLog"
+
+
+                    android:layout_width="match_parent"
+
+
+                    android:layout_height="wrap_content"
+
+
+                    android:layout_marginTop="10dp"
+
+
+                    android:background="@drawable/bg_card"
+
+
+                    android:padding="16dp"
+
+
+                    android:text="诊断日志 ›"
+
+
+                    android:textColor="#FFE8EDF5"
+
+
+                    android:textSize="15sp" />
+
+
+                <TextView
                     android:id="@+id/mineAbout"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_marginTop="12dp" android:padding="16dp"
