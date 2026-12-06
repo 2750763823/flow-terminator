@@ -1,16 +1,16 @@
 {
-  "version": "2.3",
+  "version": "2.4",
   "date": "2026-12-05",
-  "notes": "新增诊断日志",
+  "notes": "修复网盘下载文件异常",
   "page": "https://github.com/2750763823/flow-terminator/releases/tag/v2.2",
   "apk": {
-    "name": "FlowTerminator-2.3.apk",
-    "size": 336939,
+    "name": "FlowTerminator-2.4.apk",
+    "size": 345131,
     "urls": [
       "https://cdn.jsdelivr.net/gh/2750763823/flow-terminator@main/dist/FlowTerminator-2.3.apk",
       "https://raw.gitmirror.com/2750763823/flow-terminator/main/dist/FlowTerminator-2.3.apk"
     ],
-    "sha256": "0ac1f30057b7d9ed2bc1ec2495cb3c1472c8f18f3245acef0981a0d198bb5beb",
+    "sha256": "f8f2169186f482cd82e522ad770e64944f70f8b5abc8ed69e5aae66307aa1419",
     "url": ""
   }
 }
