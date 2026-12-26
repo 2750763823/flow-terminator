@@ -42,7 +42,7 @@
         <TextView
             android:id="@+id/btnAdd"
             android:layout_width="wrap_content" android:layout_height="44dp"
-            android:text="＋" android:textColor="@color/bg" android:textSize="22sp"
+            android:text="＋" android:textColor="@color/on_accent" android:textSize="22sp"
             android:gravity="center"
             android:background="@drawable/bg_fab"
             android:paddingStart="18dp" android:paddingEnd="18dp"/>
@@ -285,7 +285,7 @@
                     android:text="诊断日志 ›"
 
 
-                    android:textColor="#FFE8EDF5"
+                    android:textColor="@color/fg"
 
 
                     android:textSize="15sp" />

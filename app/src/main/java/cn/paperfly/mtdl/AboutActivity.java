@@ -18,7 +18,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 /** 关于：版本、构建信息、签名指纹、引擎参数与更新日志。 */
-public class AboutActivity extends Activity {
+public class AboutActivity extends BaseActivity {
 
     /** 拿不到远端时的兜底文案。 */
     private static final String DEFAULT_LOG = "各个网盘解析优化";
@@ -128,7 +128,7 @@ public class AboutActivity extends Activity {
         box.addView(row);
 
         View line = new View(this);
-        line.setBackgroundColor(0x1AFFFFFF);
+        line.setBackgroundColor(getColor(R.color.stroke));
         box.addView(line, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 1));
     }

@@ -10,8 +10,11 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -95,9 +98,129 @@ public class Resolver {
                 throw new Err(Err.FAIL, "解析服务调用失败：" + t.getMessage());
             }
         }
+        // 未知站点：可能是网页而不是文件，尝试在网页里找下载链接
+        try {
+            return pageOrDirect(u);
+        } catch (Err e) {
+            throw e;
+        } catch (Throwable t) {
+            Out o = new Out();
+            o.url = u;
+            o.kind = isCloud(host) ? kindOf(host) + "（直连）" : "直链";
+            return o;
+        }
+    }
+
+    // ---------------------------------------------------------------- 普通网页
+
+    private static final Pattern LINK = Pattern.compile(
+            "<a\\b([^>]*)>([\\s\\S]*?)</a>", Pattern.CASE_INSENSITIVE);
+    private static final Pattern HREF = Pattern.compile(
+            "href\\s*=\\s*[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE);
+    private static final Pattern META = Pattern.compile(
+            "content\\s*=\\s*[\"'][^\"']*?url\\s*=\\s*([^\"';]+)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern JSURL = Pattern.compile(
+            "(?:location\\.href|location|url|download_url|file_url)\\s*[:=]\\s*[\"'](https?://[^\"']+)[\"']",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern FILEEXT = Pattern.compile(
+            "\\.(apk|zip|rar|7z|tar|gz|xz|bz2|exe|msi|dmg|iso|pdf|epub|mobi|mp4|mkv|avi|mov|flv|webm|"
+                    + "mp3|flac|wav|ape|jpg|jpeg|png|bmp|webp|gif|txt|json|xml|csv|bin|docx?|xlsx?|pptx?|"
+                    + "torrent|ipa|xapk)$", Pattern.CASE_INSENSITIVE);
+
+    private static boolean isFileUrl(String u) {
+        try {
+            String p = new URL(u).getPath();
+            if (p == null) return false;
+            p = URLDecoder.decode(p, "UTF-8");
+            return FILEEXT.matcher(p).find();
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /** 网页里没找到文件链接就原样返回交给引擎（引擎会提示“返回的是网页”）。 */
+    private static Out pageOrDirect(String u) throws Throwable {
+        HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+        c.setConnectTimeout(12000);
+        c.setReadTimeout(15000);
+        c.setInstanceFollowRedirects(true);
+        c.setRequestProperty("User-Agent", UA);
+        c.setRequestProperty("Accept", "*/*");
+        int code = c.getResponseCode();
+        String ct = c.getContentType();
+        String ctL = ct == null ? "" : ct.toLowerCase();
+        boolean html = ctL.contains("text/html") || ctL.contains("application/xhtml")
+                || ctL.contains("text/plain") && false;
+        if (code >= 400 || !html) {
+            c.disconnect();
+            Out o = new Out();
+            o.url = c.getURL() == null ? u : c.getURL().toString();
+            o.kind = "直链";
+            return o;
+        }
+        String finalUrl = c.getURL() == null ? u : c.getURL().toString();
+        InputStream in = c.getInputStream();
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n, total = 0;
+        while ((n = in.read(buf)) > 0) {
+            bo.write(buf, 0, n);
+            total += n;
+            if (total > 600 * 1024) break;
+        }
+        in.close();
+        c.disconnect();
+        String page = bo.toString("UTF-8");
+
+        List<String> cands = new ArrayList<>();
+        try {
+            Matcher m = META.matcher(page);
+            while (m.find()) cands.add(m.group(1).trim());
+            m = LINK.matcher(page);
+            while (m.find()) {
+                String attrs = m.group(1);
+                Matcher hm = HREF.matcher(attrs);
+                if (!hm.find()) continue;
+                String href = hm.group(1).trim();
+                String text = m.group(2).replaceAll("<[^>]+>", "").trim();
+                String plain = attrs + " " + text;
+                if (attrs.toLowerCase().contains(" download") || attrs.toLowerCase().startsWith("download")
+                        || isFileUrl(href) || FILEEXT.matcher(text).find()
+                        || plain.toLowerCase().contains("下载") && isFileUrl(href)) {
+                    cands.add(href);
+                }
+            }
+            m = JSURL.matcher(page);
+            while (m.find()) cands.add(m.group(1).trim());
+        } catch (Throwable ignored) {
+        }
+        String best = null;
+        for (String x : cands) {
+            if (x == null || x.isEmpty() || x.startsWith("#") || x.startsWith("javascript:")
+                    || x.startsWith("mailto:")) continue;
+            String abs;
+            try {
+                abs = new URL(new URL(finalUrl), x.replace("&amp;", "&")).toString();
+            } catch (Throwable e) {
+                continue;
+            }
+            if (!abs.startsWith("http")) continue;
+            if (best == null) best = abs;
+            if (isFileUrl(abs)) {
+                best = abs;
+                break;
+            }
+        }
+        if (best == null) {
+            Out o = new Out();
+            o.url = u;
+            o.kind = "直链";
+            return o;
+        }
         Out o = new Out();
-        o.url = u;
-        o.kind = isCloud(host) ? kindOf(host) + "（直连）" : "直链";
+        o.url = best;
+        o.referer = finalUrl;
+        o.kind = "网页解析";
         return o;
     }
 
@@ -338,6 +461,44 @@ public class Resolver {
                 if (inner.startsWith("/")) inner = "https://" + hostOf(u) + inner;
                 page = get(inner, u, Prefs.token("lanzou"));
             }
+            // 新版分享页：JS 把下载按钮改成 /tp/<id>?webtp=… 入口，需再进一层
+            Matcher lk = Pattern.compile("link\\.href\\s*=\\s*'([^']+)'").matcher(page);
+            if (lk.find()) {
+                String tp = lk.group(1);
+                String tpUrl = tp.startsWith("http") ? tp
+                        : "https://" + hostOf(u) + (tp.startsWith("/") ? tp : "/" + tp);
+                page = get(tpUrl, u, Prefs.token("lanzou"));
+            }
+            // 新版提取码页：sign 藏在 vidksek 里，接口是 apifile2.woozooo.com/ajaxfile.php
+            Matcher ns = Pattern.compile("vidksek\\s*=\\s*'([^']+)'").matcher(page);
+            Matcher nf = Pattern.compile("ajaxfile\\.php\\?file=(\\d+)").matcher(page);
+            if (ns.find() && nf.find()) {
+                String sign = ns.group(1);
+                String fileId = nf.group(1);
+                String api = "https://apifile2.woozooo.com/ajaxfile.php?file=" + fileId;
+                String body = "action=downprocess&sign=" + enc(sign) + "&kd=1";
+                if (pwd != null && !pwd.isEmpty()) body += "&p=" + enc(pwd);
+                JSONObject r = new JSONObject(postForm(api, body, u, Prefs.token("lanzou")));
+                int code = r.optInt("zt", -1);
+                if (code != 1) {
+                    String m = r.optString("inf", "");
+                    if (pwd == null || pwd.isEmpty() || m.contains("密码") || m.contains("提取码")) {
+                        throw new Err(Err.NEED_PWD, m.isEmpty() ? "需要提取码" : m);
+                    }
+                    throw new Err(Err.FAIL, "蓝奏云解析失败：" + m);
+                }
+                String dom = r.optString("dom", "");
+                String url = r.optString("url", "");
+                if (url.isEmpty() || "0".equals(url)) throw new Err(Err.FAIL, "蓝奏云未返回直链");
+                String direct = url.startsWith("http") ? url
+                        : (dom + "/file/" + (url.startsWith("?") ? url : url.replaceAll("^/+", "")));
+                direct = lanzouFinal(direct, u);
+                Out o = new Out();
+                o.url = direct;
+                o.referer = u;
+                o.kind = "蓝奏云";
+                return o;
+            }
             Matcher s = Pattern.compile("sign\\s*=\\s*'([^']+)'").matcher(page);
             Matcher a = Pattern.compile("ajaxdata\\s*=\\s*'([^']+)'").matcher(page);
             Matcher v = Pattern.compile("websignkey\\s*=\\s*'([^']+)'").matcher(page);
@@ -357,7 +518,7 @@ public class Resolver {
             if (pwd != null && !pwd.isEmpty()) body += "&p=" + enc(pwd);
             Matcher hd = Pattern.compile("https?://[^/]+").matcher(u);
             String origin = hd.find() ? hd.group() : "https://www.lanzoui.com";
-            JSONObject r = new JSONObject(getPost(origin + "/ajaxm.php?file=" + fileId, body, u, Prefs.token("lanzou")));
+            JSONObject r = new JSONObject(postForm(origin + "/ajaxm.php?file=" + fileId, body, u, Prefs.token("lanzou")));
             int code = r.optInt("zt", -1);
             if (code != 1) {
                 String m = r.optString("inf", "");
@@ -368,6 +529,7 @@ public class Resolver {
             String url = r.optString("url", "");
             if (url.isEmpty()) throw new Err(Err.FAIL, "蓝奏云未返回直链");
             String direct = url.startsWith("http") ? url : (dom + "/file/" + url).replace("//file", "/file");
+            direct = lanzouFinal(direct, u);
 
             Out o = new Out();
             o.url = direct;
@@ -379,6 +541,135 @@ public class Resolver {
         } catch (Throwable t) {
             throw new Err(Err.FAIL, "蓝奏云解析失败：" + t.getMessage());
         }
+    }
+
+    /** 计算阿里云 WAF 的 acw_sc__v2 cookie：arg1 按固定表重排后与固定串异或 */
+    private static String acwScV2(String html) {
+        Matcher m = Pattern.compile("arg1='([0-9A-Z]+)'").matcher(html);
+        if (!m.find()) return null;
+        String arg1 = m.group(1);
+        int[] box = {6, 28, 34, 31, 33, 18, 30, 23, 9, 8, 19, 38, 17, 24, 0, 5, 32, 21, 10, 22, 25, 14, 15, 3, 16, 27, 13, 35, 2, 29, 11, 26, 4, 36, 1, 39, 37, 7, 20, 12};
+        char[] nb = new char[arg1.length()];
+        for (int i = 0; i < box.length && i < arg1.length(); i++) {
+            if (box[i] < nb.length) nb[box[i]] = arg1.charAt(i);
+        }
+        String mask = "3000176000856006061501533003690027800375";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i + 1 < nb.length && i + 1 < mask.length(); i += 2) {
+            int a = Integer.parseInt(new String(nb, i, 2), 16);
+            int b = Integer.parseInt(mask.substring(i, i + 2), 16);
+            sb.append(String.format("%02x", a ^ b));
+        }
+        return sb.toString();
+    }
+
+    /** 蓝奏云直链会先返回 WAF 挑战页/人机验证页，这里跟到底拿到真实文件地址 */
+    private static String lanzouFinal(String direct, String referer) throws Throwable {
+        String cur = direct;
+        Map<String, String> jar = new LinkedHashMap<>();
+        for (int round = 0; round < 6; round++) {
+            HttpURLConnection c = (HttpURLConnection) new URL(cur).openConnection();
+            c.setConnectTimeout(12000);
+            c.setReadTimeout(15000);
+            c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("User-Agent", UA);
+            c.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8");
+            c.setRequestProperty("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8");
+            c.setRequestProperty("Referer", referer);
+            if (!jar.isEmpty()) {
+                StringBuilder ck = new StringBuilder();
+                for (Map.Entry<String, String> e : jar.entrySet()) {
+                    if (ck.length() > 0) ck.append("; ");
+                    ck.append(e.getKey()).append("=").append(e.getValue());
+                }
+                c.setRequestProperty("Cookie", ck.toString());
+            }
+            int code = c.getResponseCode();
+            Map<String, List<String>> hf = c.getHeaderFields();
+            if (hf != null) {
+                for (Map.Entry<String, List<String>> e : hf.entrySet()) {
+                    if (e.getKey() != null && e.getKey().equalsIgnoreCase("Set-Cookie") && e.getValue() != null) {
+                        for (String sc : e.getValue()) {
+                            int semi = sc.indexOf(';');
+                            String kv = semi > 0 ? sc.substring(0, semi) : sc;
+                            int eq = kv.indexOf('=');
+                            if (eq > 0) jar.put(kv.substring(0, eq).trim(), kv.substring(eq + 1).trim());
+                        }
+                    }
+                }
+            }
+            if (code >= 300 && code < 400) {
+                String loc = c.getHeaderField("Location");
+                if (loc != null) {
+                    cur = new URL(new URL(cur), loc).toString();
+                    continue;
+                }
+            }
+            String ct = c.getContentType();
+            String body = read(c);
+            if (body.contains("arg1='") && body.contains("acw_sc__v2")) {
+                String v = acwScV2(body);
+                if (v != null) {
+                    jar.put("acw_sc__v2", v);
+                    continue;
+                }
+            }
+            if (body.contains("'file'") && body.contains("'sign'")) {
+                Matcher mf = Pattern.compile("'file'\\s*:\\s*'([^']+)'").matcher(body);
+                Matcher ms = Pattern.compile("'sign'\\s*:\\s*'([^']+)'").matcher(body);
+                if (mf.find() && ms.find()) {
+                    String base = cur;
+                    int sp = base.indexOf("/", base.indexOf("://") + 3);
+                    if (sp > 0) base = base.substring(0, sp);
+                    String ajax = base + "/ajax.php";
+                    String param = "file=" + URLEncoder.encode(mf.group(1), "UTF-8")
+                            + "&el=2&sign=" + URLEncoder.encode(ms.group(1), "UTF-8");
+                    Thread.sleep(2000);
+                    HttpURLConnection c2 = (HttpURLConnection) new URL(ajax).openConnection();
+                    c2.setConnectTimeout(12000);
+                    c2.setReadTimeout(15000);
+                    c2.setRequestMethod("POST");
+                    c2.setDoOutput(true);
+                    c2.setRequestProperty("User-Agent", UA);
+                    c2.setRequestProperty("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8");
+                    c2.setRequestProperty("Referer", cur);
+                    c2.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+                    if (!jar.isEmpty()) {
+                        StringBuilder ck = new StringBuilder();
+                        for (Map.Entry<String, String> e : jar.entrySet()) {
+                            if (ck.length() > 0) ck.append("; ");
+                            ck.append(e.getKey()).append("=").append(e.getValue());
+                        }
+                        c2.setRequestProperty("Cookie", ck.toString());
+                    }
+                    OutputStream os = c2.getOutputStream();
+                    os.write(param.getBytes("UTF-8"));
+                    os.flush();
+                    os.close();
+                    String rj = read(c2);
+                    if (rj.contains("acw_sc__v2")) {
+                        String v = acwScV2(rj);
+                        if (v != null) {
+                            jar.put("acw_sc__v2", v);
+                            continue;
+                        }
+                    }
+                    try {
+                        JSONObject jo = new JSONObject(rj);
+                        String u2 = jo.optString("url", "");
+                        if (!u2.isEmpty() && !"0".equals(u2)) return u2;
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            Matcher href = Pattern.compile("href=\"(https?://[^\"]+)\"[^>]*id=\"ding\"").matcher(body);
+            if (href.find()) return href.group(1);
+            Matcher jump = Pattern.compile("window\\.location\\.href\\s*=\\s*\"(https?://[^\"]+)\"").matcher(body);
+            if (jump.find()) return jump.group(1);
+            if (ct != null && !ct.toLowerCase().contains("html")) return cur;
+            return cur;
+        }
+        return cur;
     }
 
     // ---------------------------------------------------------------- 阿里云盘
@@ -703,7 +994,6 @@ public class Resolver {
     private static String getPost(String url, String body, String referer, String cookie) throws Throwable {
         return post(url, body, referer, cookie);
     }
-
     private static String post(String url, String body, String referer, String cookie) throws Throwable {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(12000);

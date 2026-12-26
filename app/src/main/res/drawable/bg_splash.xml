@@ -5,14 +5,14 @@
             <gradient
                 android:type="linear"
                 android:angle="270"
-                android:startColor="#FF0B1220"
-                android:centerColor="#FF101A2B"
-                android:endColor="#FF070B12"/>
+                android:startColor="@color/splash_bg1"
+                android:centerColor="@color/bg"
+                android:endColor="@color/splash_bg2"/>
         </shape>
     </item>
     <item>
         <shape android:shape="oval">
-            <solid android:color="#22CC4520"/>
+            <solid android:color="@color/accent_soft"/>
             <size android:width="360dp" android:height="360dp"/>
         </shape>
     </item>

@@ -26,7 +26,7 @@
                 android:background="@drawable/bg_arrow_badge"
                 android:gravity="center"
                 android:text="↓"
-                android:textColor="#FFFFFFFF"
+                android:textColor="@color/on_accent"
                 android:textSize="30sp"
                 android:fontFamily="sans-serif-medium"/>
         </FrameLayout>
@@ -37,7 +37,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="流量够么"
-            android:textColor="#FFF2F6FF"
+            android:textColor="@color/fg"
             android:textSize="46sp"
             android:letterSpacing="0.06"
             android:fontFamily="sans-serif-medium"/>
@@ -48,7 +48,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="多线程分段下载 · 断点续传 · 最多 64 线程"
-            android:textColor="#8CFFFFFF"
+            android:textColor="@color/fg_dim"
             android:textSize="12sp"
             android:letterSpacing="0.06"/>
 
@@ -66,7 +66,7 @@
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="28dp"
         android:text="DLTERMINATOR"
-        android:textColor="#3DFFFFFF"
+        android:textColor="@color/fg_dim"
         android:textSize="11sp"
         android:letterSpacing="0.2"/>
 
@@ -84,7 +84,7 @@
         android:minHeight="44dp"
         android:gravity="center"
         android:text="跳过 1.5s"
-        android:textColor="#B3FFFFFF"
+        android:textColor="@color/fg_dim"
         android:textSize="12sp"
         android:background="@drawable/bg_paste"/>
 </FrameLayout>

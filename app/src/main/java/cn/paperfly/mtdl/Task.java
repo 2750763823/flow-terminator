@@ -34,6 +34,14 @@ public class Task {
     public String source = "";       // 来源网盘（展示用）
     public long createdAt = System.currentTimeMillis();
 
+    // 仅下载压缩包里的某一个文件时使用（空 = 普通整文件下载）
+    public String zipEntry = "";
+    public int zipMethod = 0;        // 0=存储 8=deflate
+    public long zipCrc = 0;
+    public long zipSize = 0;         // 压缩后字节数
+    public long zipRawSize = 0;      // 解压后字节数
+    public long zipOffset = 0;       // 本地文件头在压缩包中的偏移
+
     public final AtomicLongArray segDone = new AtomicLongArray(MAX_THREADS);
     public volatile long speed;      // B/s
     private long lastBytes;
@@ -100,6 +108,14 @@ public class Task {
             o.put("cookie", cookie);
             o.put("source", source);
             o.put("createdAt", createdAt);
+            if (zipEntry != null && !zipEntry.isEmpty()) {
+                o.put("zipEntry", zipEntry);
+                o.put("zipMethod", zipMethod);
+                o.put("zipCrc", zipCrc);
+                o.put("zipSize", zipSize);
+                o.put("zipRawSize", zipRawSize);
+                o.put("zipOffset", zipOffset);
+            }
             JSONArray a = new JSONArray();
             for (int i = 0; i < threads; i++) a.put(segDone.get(i));
             o.put("seg", a);
@@ -121,6 +137,12 @@ public class Task {
         t.cookie = o.optString("cookie", "");
         t.source = o.optString("source", "");
         t.createdAt = o.optLong("createdAt", System.currentTimeMillis());
+        t.zipEntry = o.optString("zipEntry", "");
+        t.zipMethod = o.optInt("zipMethod", 0);
+        t.zipCrc = o.optLong("zipCrc", 0);
+        t.zipSize = o.optLong("zipSize", 0);
+        t.zipRawSize = o.optLong("zipRawSize", 0);
+        t.zipOffset = o.optLong("zipOffset", 0);
         JSONArray a = o.optJSONArray("seg");
         if (a != null) {
             for (int i = 0; i < t.threads && i < a.length(); i++) t.segDone.set(i, a.optLong(i));

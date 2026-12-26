@@ -7,7 +7,8 @@ PLAT="$SDK/platforms/android-34/android.jar"
 KS="${KS:-/root/keys/mtdl.jks}"
 KSPASS="${KSPASS:-mtdl123}"
 ALIAS="${ALIAS:-mtdl}"
-OUT="build/DLTerminator-$(date +%m%d-%H%M).apk"
+OUTDIR="${OUTDIR:-build}"
+OUT="DLTerminator-$(date +%m%d-%H%M).apk"
 
 VCODE="${VCODE:-30}"
 VNAME="${VNAME:-2.0}"
@@ -43,6 +44,6 @@ cd build/dex && zip -q ../base.apk classes.dex && cd ../..
 cp build/base.apk build/unsigned.apk
 "$BT/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
 "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$KSPASS" --key-pass "pass:$KSPASS" \
-  --ks-key-alias "$ALIAS" --out "/sdcard/Download/DSH-Go/mtdl/$OUT" build/aligned.apk
-"$BT/apksigner" verify --print-certs "/sdcard/Download/DSH-Go/mtdl/$OUT" | head -4
+  --ks-key-alias "$ALIAS" --out "$OUTDIR/$OUT" build/aligned.apk
+"$BT/apksigner" verify --print-certs "$OUTDIR/$OUT" | head -4
 echo "APK: $OUT"

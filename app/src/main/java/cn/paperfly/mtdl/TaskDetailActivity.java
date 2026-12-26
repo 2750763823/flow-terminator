@@ -16,7 +16,7 @@ import java.io.File;
 import java.util.Locale;
 
 /** 任务详情：总分片进度、速度、剩余时间，以及暂停 / 继续 / 取消 / 打开。 */
-public class TaskDetailActivity extends Activity {
+public class TaskDetailActivity extends BaseActivity {
 
     public static final String EXTRA_ID = "task_id";
 

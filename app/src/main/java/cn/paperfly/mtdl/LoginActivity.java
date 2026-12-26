@@ -12,7 +12,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /** 通用网盘登录页：网页登录成功后自动抓 Cookie 存进对应字段。 */
-public class LoginActivity extends Activity {
+public class LoginActivity extends BaseActivity {
 
     public static final String EXTRA_KEY = "key";       // pan123 / quark / baidu / ali
     public static final String EXTRA_URL = "url";
@@ -36,11 +36,11 @@ public class LoginActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF0E1116);
+        root.setBackgroundColor(getColor(R.color.bg));
 
         TextView tip = new TextView(this);
         tip.setText("登录后会自动保存 Cookie 并返回；若已登录，页面加载完即保存");
-        tip.setTextColor(0xFF8A94A6);
+        tip.setTextColor(getColor(R.color.fg_dim));
         tip.setTextSize(13);
         tip.setPadding(30, 36, 30, 20);
         root.addView(tip, new LinearLayout.LayoutParams(-1, -2));

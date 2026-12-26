@@ -105,7 +105,8 @@ public class DownloadService extends Service {
         File dir = TaskStore.downloadDir(this);
         try {
             DownloadEngine.run(t, dir);
-            if (t.state != Task.DONE && t.done() >= t.total && t.total > 0) t.state = Task.DONE;
+            if (t.state != Task.DONE && t.done() >= t.total && t.total > 0
+                    && (t.zipEntry == null || t.zipEntry.isEmpty())) t.state = Task.DONE;
         } catch (Exception e) {
             if (!t.cancelFlag && !t.pauseFlag) {
                 t.state = Task.ERROR;

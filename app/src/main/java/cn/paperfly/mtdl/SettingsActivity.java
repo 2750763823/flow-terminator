@@ -7,7 +7,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /** 设置：并发任务数、默认线程数、仅 Wi-Fi、完成后自动安装。 */
-public class SettingsActivity extends Activity {
+public class SettingsActivity extends BaseActivity {
 
     private TextView maxTasks, threads;
     private Switch swWifi, swInstall;
@@ -49,6 +49,8 @@ public class SettingsActivity extends Activity {
             Prefs.setDefaultThreads(Prefs.defaultThreads() + 1);
             threads.setText(String.valueOf(Prefs.defaultThreads()));
         });
+        bindTheme();
+
         swWifi.setOnCheckedChangeListener((x, on) -> Prefs.setWifiOnly(on));
         swInstall.setOnCheckedChangeListener((x, on) -> Prefs.setAutoInstall(on));
 
@@ -185,7 +187,7 @@ public class SettingsActivity extends Activity {
             android.widget.Button bt = new android.widget.Button(this);
             bt.setText("登录 " + it[0] + "（自动存 Cookie）");
             bt.setTextSize(13);
-            bt.setTextColor(0xFFFFFFFF);
+            bt.setTextColor(getColor(R.color.on_accent));
             bt.setBackgroundResource(R.drawable.bg_cta);
             android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(-1, (int) (44 * d));
             lp.topMargin = (int) (6 * d);
@@ -205,5 +207,29 @@ public class SettingsActivity extends Activity {
         i2.putExtra(LoginActivity.EXTRA_MARKER, it[4]);
         i2.putExtra("ua", it.length > 5 ? it[5] : "");
         startActivity(i2);
+    }
+
+    /** 外观：跟随系统 / 白天 / 黑夜。 */
+    private void bindTheme() {
+        TextView[] ts = {
+                findViewById(R.id.themeSystem),
+                findViewById(R.id.themeLight),
+                findViewById(R.id.themeDark)
+        };
+        TextView summary = findViewById(R.id.themeSummary);
+        int cur = Prefs.theme();
+        String[] names = {"跟随系统日夜模式", "白天模式", "黑夜模式"};
+        summary.setText("当前：" + names[cur]);
+        for (int i = 0; i < ts.length; i++) {
+            final int m = i;
+            boolean sel = m == cur;
+            ts[i].setBackgroundResource(sel ? R.drawable.bg_chip_sel : R.drawable.bg_chip);
+            ts[i].setTextColor(getColor(sel ? R.color.on_accent : R.color.fg_dim));
+            ts[i].setOnClickListener(v -> {
+                if (Prefs.theme() == m) return;
+                Prefs.setTheme(m);
+                recreate();
+            });
+        }
     }
 }

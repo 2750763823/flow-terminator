@@ -23,14 +23,9 @@ import java.util.Locale;
  * 启动画面：「流量够么」渐变流光 logo + 呼吸光晕 + 进度线，约 1.5 秒后进入主界面。
  * 全部是本地动画，不加载图片资源，冷启动也很快。
  */
-public class SplashActivity extends Activity {
+public class SplashActivity extends BaseActivity {
 
     private static final long HOLD_MS = 1500;
-
-    /** 流光配色：暖橙 → 亮橙 → 浅金 → 紫 → 蓝。 */
-    private static final int[] GRAD = {
-            0xFFFF8A5C, 0xFFFF4D2E, 0xFFFFD6A6, 0xFF8C4DFF, 0xFF4DA3FF
-    };
 
     @Override
     protected void onCreate(Bundle b) {
@@ -111,12 +106,18 @@ public class SplashActivity extends Activity {
         }.start();
     }
 
+    /** 流光配色：主题强调色与正文色交替（随日夜主题变化）。 */
+    private int[] gradColors() {
+        int a = getColor(R.color.accent), f = getColor(R.color.fg);
+        return new int[]{a, f, a, f, a};
+    }
+
     /** 让文字表面跑一条渐变光带。 */
     private void startShimmer(TextView tv) {
         int w = tv.getWidth();
         if (w <= 0) return;
         final Paint paint = tv.getPaint();
-        final LinearGradient g = new LinearGradient(0f, 0f, w, 0f, GRAD, null, Shader.TileMode.REPEAT);
+        final LinearGradient g = new LinearGradient(0f, 0f, w, 0f, gradColors(), null, Shader.TileMode.REPEAT);
         paint.setShader(g);
 
         final Matrix m = new Matrix();

@@ -24,7 +24,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MainActivity extends Activity {
+public class MainActivity extends BaseActivity {
 
     private static final int LANZOU_WEB = 1001;
     private int pendingThreads = 16;
@@ -210,7 +210,7 @@ public class MainActivity extends Activity {
         page = i;
         for (int k = 0; k < pages.length; k++) {
             pages[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
-            tabs[k].setTextColor(k == i ? 0xFFCC4520 : 0xFF9FB0CC);
+            tabs[k].setTextColor(getColor(k == i ? R.color.accent : R.color.fg_dim));
         }
         ((TextView) findViewById(R.id.title)).setText(
                 i == 0 ? getString(R.string.app_name) : i == 1 ? "浏览" : i == 2 ? "记录" : "我的");
@@ -435,7 +435,7 @@ public class MainActivity extends Activity {
         chips[3].setText("已暂停 " + nPause);
         for (int i = 0; i < chips.length; i++) {
             boolean sel = i == adapter.getFilter();
-            chips[i].setTextColor(getColor(sel ? R.color.bg : R.color.fg_dim));
+            chips[i].setTextColor(getColor(sel ? R.color.on_accent : R.color.fg_dim));
             chips[i].setBackgroundResource(sel ? R.drawable.bg_chip_sel : R.drawable.bg_chip);
         }
 
@@ -547,8 +547,7 @@ public class MainActivity extends Activity {
         final EditText pwdField = v.findViewById(R.id.pwd);
         url.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void afterTextChanged(android.text.Editable e) {
-                if (pwdField != null) pwdField.setVisibility(android.view.View.VISIBLE);
-                String u = e == null ? "" : e.toString().trim();
+                        String u = e == null ? "" : e.toString().trim();
                 if (u.startsWith("http") && Resolver.isCloudUrl(u)) {
                     hint.setVisibility(View.VISIBLE);
                     hint.setText("识别为 " + Resolver.kindOfUrl(u) + " · 会自动解析成直链");
@@ -653,21 +652,21 @@ public class MainActivity extends Activity {
     /** 提交任务：网盘链接先解析，需要提取码时弹框。 */
     private void submit(android.app.Dialog d, String url, int threads, boolean closeOnDone) {
         String pwd = pwdOf(d);
-        if (!Resolver.isCloudUrl(url)) {
-            TaskStore.add(new Task(url, threads));
-            startService(new Intent(this, DownloadService.class));
-            if (closeOnDone) d.dismiss();
-            refresh();
-            return;
-        }
         if (Prefs.wifiOnly() && !onWifi()) {
             Toast.makeText(this, "已开启「仅 Wi-Fi」，连上 Wi-Fi 后自动开始", Toast.LENGTH_SHORT).show();
         }
-        Toast.makeText(this, "正在解析 " + Resolver.kindOfUrl(url) + "…", Toast.LENGTH_SHORT).show();
+        boolean cloud = Resolver.isCloudUrl(url);
+        Toast.makeText(this, cloud ? "正在解析 " + Resolver.kindOfUrl(url) + "…" : "正在检查链接…",
+                Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
                 Resolver.Out o = Resolver.resolve(this, url, pwd);
+                java.util.List<ZipList.Entry> zip = ZipList.list(o);
                 runOnUiThread(() -> {
+                    if (zip != null && zip.size() > 1) {
+                        showZipPicker(o, zip, threads, closeOnDone ? d : null);
+                        return;
+                    }
                     TaskStore.add(makeTask(o, threads));
                     startService(new Intent(this, DownloadService.class));
                     if (closeOnDone) d.dismiss();
@@ -678,6 +677,97 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> handleResolveError(url, pp, e, d, threads));
             }
         }).start();
+    }
+
+    /** 压缩包含多个文件时，弹出可多选的清单；选中后按条目创建下载任务。 */
+    private void showZipPicker(Resolver.Out o, java.util.List<ZipList.Entry> entries, int threads,
+                               android.app.Dialog sheet) {
+        final boolean[] checked = new boolean[entries.size()];
+        final CharSequence[] items = new CharSequence[entries.size()];
+        for (int i = 0; i < entries.size(); i++) {
+            ZipList.Entry e = entries.get(i);
+            String size = e.encrypted() ? "已加密" : Util.human(e.rawSize);
+            items[i] = e.name + "\n" + size;
+        }
+        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this)
+                .setTitle("压缩包里有 " + entries.size() + " 个文件，选择要下载的")
+                .setMultiChoiceItems(items, checked, (dd, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton("下载所选", null)
+                .setNeutralButton("全选", null)
+                .setNegativeButton("只下整个压缩包", null);
+        final android.app.AlertDialog dlg = b.create();
+        dlg.show();
+        dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            int n = 0;
+            for (boolean c : checked) if (c) n++;
+            if (n == 0) {
+                Toast.makeText(this, "请先勾选要下载的文件", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            addZipEntries(o, entries, checked, threads);
+            if (sheet != null) sheet.dismiss();
+            dlg.dismiss();
+        });
+        final boolean[] allOn = {false};
+        dlg.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            allOn[0] = !allOn[0];
+            for (int i = 0; i < checked.length; i++) {
+                checked[i] = allOn[0];
+                dlg.getListView().setItemChecked(i, allOn[0]);
+            }
+            ((android.widget.Button) v).setText(allOn[0] ? "清空" : "全选");
+        });
+        dlg.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> {
+            TaskStore.add(makeTask(o, threads));
+            startService(new Intent(this, DownloadService.class));
+            if (sheet != null) sheet.dismiss();
+            dlg.dismiss();
+            refresh();
+        });
+    }
+
+    private void addZipEntries(Resolver.Out o, java.util.List<ZipList.Entry> entries,
+                               boolean[] checked, int threads) {
+        File dir = TaskStore.downloadDir(this);
+        java.util.Set<String> used = new java.util.HashSet<>();
+        for (Task x : TaskStore.all()) if (x.fileName != null) used.add(x.fileName);
+        int added = 0;
+        for (int i = 0; i < entries.size(); i++) {
+            if (!checked[i]) continue;
+            ZipList.Entry e = entries.get(i);
+            if (e.encrypted()) {
+                Toast.makeText(this, "跳过加密文件：" + e.name, Toast.LENGTH_SHORT).show();
+                continue;
+            }
+            Task t = makeTask(o, threads);
+            String base = e.name;
+            int slash = base.lastIndexOf('/');
+            if (slash >= 0) base = base.substring(slash + 1);
+            if (base.isEmpty()) base = "file";
+            String fn = Util.safeName(base);
+            if (fn.isEmpty()) fn = "file";
+            if (used.contains(fn) || new File(dir, fn).exists()) {
+                fn = Util.safeName(e.name.replace('/', '_'));
+                int k = 2;
+                String stem = fn;
+                while (used.contains(fn) || new File(dir, fn).exists()) fn = k++ + "_" + stem;
+            }
+            used.add(fn);
+            t.name = base;
+            t.fileName = fn;
+            t.zipEntry = e.name;
+            t.zipMethod = e.method;
+            t.zipCrc = e.crc;
+            t.zipSize = e.compSize;
+            t.zipRawSize = e.rawSize;
+            t.zipOffset = e.localOffset;
+            TaskStore.add(t);
+            added++;
+        }
+        if (added > 0) startService(new Intent(this, DownloadService.class));
+        Toast.makeText(this, added > 0 ? "已添加 " + added + " 个下载" : "没有可下载的文件",
+                Toast.LENGTH_SHORT).show();
+        refresh();
     }
 
     private String pwdOf(android.app.Dialog d) {
@@ -698,7 +788,7 @@ public class MainActivity extends Activity {
         Resolver.Err err = (Resolver.Err) e;
         LogStore.e("Resolve", "kind=" + err.kind + " url=" + url + " msg=" + err.getMessage());
         LogStore.e("Resolve", "kind=" + err.kind + " url=" + url + " msg=" + err.getMessage());
-        if (Resolver.isLanzou(url)) {
+        if (Resolver.isLanzou(url) && err.kind != Resolver.Err.NEED_PWD) {
             pendingThreads = threads;
             pendingSheet = sheet;
             Toast.makeText(this, "蓝奏云需要浏览器校验，正在解析…", Toast.LENGTH_SHORT).show();
@@ -718,8 +808,13 @@ public class MainActivity extends Activity {
                         String p2 = et.getText().toString().trim();
                         new Thread(() -> {
                             try {
-                                Resolver.Out o = Resolver.resolve(this, url, pwd);
+                                Resolver.Out o = Resolver.resolve(this, url, p2);
+                                java.util.List<ZipList.Entry> zip = ZipList.list(o);
                                 runOnUiThread(() -> {
+                                    if (zip != null && zip.size() > 1) {
+                                        showZipPicker(o, zip, threads, sheet);
+                                        return;
+                                    }
                                     TaskStore.add(makeTask(o, threads));
                                     startService(new Intent(this, DownloadService.class));
                                     if (sheet != null) sheet.dismiss();
@@ -795,17 +890,32 @@ public class MainActivity extends Activity {
         String[] items = {"取消并删除", "复制链接"};
         new AlertDialog.Builder(this).setItems(items, (d, w) -> {
             if (w == 0) {
-                t.cancelFlag = true;
-                t.pauseFlag = false;
-                if (t.state == Task.PAUSED || t.state == Task.ERROR) TaskStore.remove(t);
-                TaskStore.save();
+                new AlertDialog.Builder(this)
+                        .setTitle("删除任务")
+                        .setMessage(t.name + "\n记录和已下载的文件都会删掉")
+                        .setNegativeButton("取消", null)
+                        .setPositiveButton("删除", (d2, w2) -> deleteTask(t))
+                        .show();
             } else {
                 ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(ClipData.newPlainText("url", t.url));
                 Toast.makeText(this, "已复制", Toast.LENGTH_SHORT).show();
             }
-            refresh();
         }).show();
+    }
+
+    /** 真正删掉：停掉/取消任务、移出任务列表、删文件与压缩包临时文件。 */
+    private void deleteTask(Task t) {
+        t.cancelFlag = true;
+        t.pauseFlag = true;
+        if (t.state == Task.QUEUED || t.state == Task.RUNNING) t.state = Task.CANCELLED;
+        TaskStore.remove(t);
+        File dir = TaskStore.downloadDir(this);
+        File f = t.file(dir);
+        if (f.exists()) f.delete();
+        new File(dir, t.id + ".zpart").delete();
+        new File(dir, t.id + ".ztmp").delete();
+        refresh();
     }
 
     @Override
@@ -825,12 +935,26 @@ public class MainActivity extends Activity {
         super.onActivityResult(req, res, data);
         if (req != LANZOU_WEB) return;
         if (res == RESULT_OK && data != null && data.getStringExtra("url") != null) {
-            String direct = data.getStringExtra("url");
-            Toast.makeText(this, "已解析到直链，开始下载", Toast.LENGTH_SHORT).show();
-            TaskStore.add(new Task(direct, pendingThreads));
-            startService(new Intent(this, DownloadService.class));
-            if (pendingSheet != null) pendingSheet.dismiss();
-            refresh();
+            final String direct = data.getStringExtra("url");
+            final int th = pendingThreads;
+            final android.app.Dialog sheet = pendingSheet;
+            Toast.makeText(this, "已解析到直链，正在检查文件…", Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                Resolver.Out o = new Resolver.Out();
+                o.url = direct;
+                o.kind = "蓝奏云";
+                java.util.List<ZipList.Entry> zip = ZipList.list(o);
+                runOnUiThread(() -> {
+                    if (zip != null && zip.size() > 1) {
+                        showZipPicker(o, zip, th, sheet);
+                        return;
+                    }
+                    TaskStore.add(new Task(direct, th));
+                    startService(new Intent(this, DownloadService.class));
+                    if (sheet != null) sheet.dismiss();
+                    refresh();
+                });
+            }).start();
         } else {
             String err = data != null ? data.getStringExtra("err") : null;
             new android.app.AlertDialog.Builder(this)

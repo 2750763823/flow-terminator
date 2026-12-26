@@ -20,13 +20,17 @@
         <item name="android:windowExitAnimation">@anim/fade_out</item>
     </style>
 
-    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:colorBackground">@color/bg</item>
+        <item name="android:colorBackgroundFloating">@color/card</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:textColorPrimary">@color/fg</item>
+        <item name="android:textColorSecondary">@color/fg_dim</item>
+        <item name="android:textColorAlertDialogListItem">@color/fg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowAnimationStyle">@style/Anim.Activity</item>
     </style>
     <style name="Chip">
@@ -41,10 +45,11 @@
         <item name="android:background">@drawable/bg_chip</item>
         <item name="android:layout_marginEnd">8dp</item>
     </style>
-    <style name="Theme.Splash" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="Theme.Splash" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@drawable/bg_splash</item>
-        <item name="android:statusBarColor">#FF0B1220</item>
-        <item name="android:navigationBarColor">#FF070B12</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">@color/splash_bg1</item>
+        <item name="android:navigationBarColor">@color/splash_bg2</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>

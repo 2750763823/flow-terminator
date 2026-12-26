@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 黑夜：青灰 + 青（方案 C） -->
+    <color name="bg">#FF10161B</color>
+    <color name="card">#FF161F26</color>
+    <color name="card2">#FF1E2A33</color>
+    <color name="field">#FF1E2A33</color>
+    <color name="stroke">#FF24323C</color>
+    <color name="accent">#FF5EEAD4</color>
+    <color name="on_accent">#FF062621</color>
+    <color name="accent_soft">#265EEAD4</color>
+    <color name="danger">#FFF87171</color>
+    <color name="fg">#FFDCE5EC</color>
+    <color name="fg_dim">#FF8494A0</color>
+    <color name="handle">#FF3A4A57</color>
+    <color name="tabbar">#FF131C23</color>
+    <color name="splash_bg1">#FF0B1217</color>
+    <color name="splash_bg2">#FF10161B</color>
+    <color name="ic_launcher_background">#FF10161B</color>
+</resources>

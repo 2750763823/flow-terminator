@@ -138,7 +138,7 @@ public class TaskAdapter extends BaseAdapter {
         name.setText(t.name.isEmpty() ? t.url : t.name);
         pct.setText(Util.pct(t));
         bar.setProgress(t.total > 0 ? (int) (1000L * t.done() / t.total) : 0);
-        pct.setTextColor(t.state == Task.DONE ? 0xFF3DDC97 : 0xFF3DDC97);
+        pct.setTextColor(ctx.getColor(R.color.accent));
 
         String st;
         switch (t.state) {

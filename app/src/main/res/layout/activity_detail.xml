@@ -93,7 +93,7 @@
             android:id="@+id/actMain"
             android:layout_width="0dp" android:layout_height="52dp"
             android:layout_weight="1" android:gravity="center"
-            android:text="暂停" android:textColor="@color/bg"
+            android:text="暂停" android:textColor="@color/on_accent"
             android:textSize="15sp" android:fontFamily="sans-serif-medium"
             android:background="@drawable/bg_cta"/>
 

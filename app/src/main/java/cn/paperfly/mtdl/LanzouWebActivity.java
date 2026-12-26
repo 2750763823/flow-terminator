@@ -17,7 +17,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /** 用 WebView 让页面自己跑完 JS 挑战，再取 ajaxdata 换直链。 */
-public class LanzouWebActivity extends Activity {
+public class LanzouWebActivity extends BaseActivity {
 
     private WebView wv;
     private String shareUrl;
@@ -47,7 +47,7 @@ public class LanzouWebActivity extends Activity {
         "  return s;" +
         " }" +
         " var d=(typeof ajaxdata!=='undefined'&&ajaxdata)?ajaxdata:'';" +
-        " var sg=(typeof sign!=='undefined'&&sign)?sign:'';" +
+        " var sg=(typeof vidksek!=='undefined'&&vidksek)?vidksek:((typeof sign!=='undefined'&&sign)?sign:'');" +
         " var wk=(typeof websignkey!=='undefined'&&websignkey)?websignkey:'4poR';" +
         " if(!d||!sg){var t=all();" +
         "  var m=t.match(/data\\\\s*:\\\\s*['\\\"]([^'\\\"]{3,})['\\\"]/); if(!d&&m)d=m[1];" +
@@ -60,9 +60,11 @@ public class LanzouWebActivity extends Activity {
         "  var b=new URLSearchParams(); b.set('action','downprocess'); b.set('sign',sg);" +
         "  b.set('websignkey',wk||'4poR'); b.set('ves','1');" +
         "  if(d){b.set('ajaxdata',d); b.set('websign','');}" +
-        "  var x=new XMLHttpRequest(); x.open('POST','/ajaxm.php',false);" +
+        "  var api=(typeof vidksek!=='undefined')?'https://apifile2.woozooo.com/ajaxfile.php?file='+(document.documentElement.innerHTML.match(/ajaxfile\\.php\\?file=(\\d+)/)||[])[1]:'/ajaxm.php';" +
+        "  var b2=new URLSearchParams(); if(typeof vidksek!=='undefined'){b2.set('action','downprocess');b2.set('sign',sg);b2.set('p',(document.querySelector('input[name=pwd]')||{}).value||'');b2.set('kd','1');}" +
+        "  var x=new XMLHttpRequest(); x.open('POST',api,false);" +
         "  x.setRequestHeader('content-type','application/x-www-form-urlencoded');" +
-        "  x.send(b.toString());" +
+        "  x.send((typeof vidksek!=='undefined')?b2.toString():b.toString());" +
         "  var j=JSON.parse(x.responseText);" +
         "  if(j.z!==1) return JSON.stringify({err:'fail',info:(j.inf||'')});" +
         "  return JSON.stringify({url:j.dom+'/file/'+j.url});" +
@@ -73,12 +75,14 @@ public class LanzouWebActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         shareUrl = getIntent().getStringExtra("url");
+        pwd = getIntent().getStringExtra("pwd");
+        if (pwd == null) pwd = "";
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF0E1116);
+        root.setBackgroundColor(getColor(R.color.bg));
         TextView tip = new TextView(this);
         tip.setText("正在让页面完成校验…");
-        tip.setTextColor(0xFF8A94A6);
+        tip.setTextColor(getColor(R.color.fg_dim));
         tip.setTextSize(14);
         tip.setGravity(Gravity.CENTER);
         root.addView(tip, new FrameLayout.LayoutParams(-1, -1));

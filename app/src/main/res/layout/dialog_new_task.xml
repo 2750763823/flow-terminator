@@ -59,6 +59,21 @@
             android:paddingStart="12dp" android:paddingEnd="12dp"/>
     </LinearLayout>
 
+    <EditText
+        android:id="@+id/pwd"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_field"
+        android:hint="提取码 / 密码（网盘链接有密码时填，没有就留空）"
+        android:inputType="text"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:textColor="@color/fg"
+        android:textColorHint="@color/fg_dim"
+        android:textSize="14sp"
+        android:visibility="visible" />
+
     <LinearLayout
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:layout_marginTop="18dp"
@@ -112,7 +127,7 @@
     <View
         android:layout_width="match_parent" android:layout_height="1dp"
         android:layout_marginTop="16dp" android:layout_marginBottom="14dp"
-        android:background="#1AFFFFFF"/>
+        android:background="@color/stroke"/>
 
     <LinearLayout
         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -121,21 +136,6 @@
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:text="保存到" android:textColor="@color/fg_dim" android:textSize="12sp"/>
 
-
-        <EditText
-            android:id="@+id/pwd"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_field"
-            android:hint="提取码（网盘链接有密码时填这里）"
-            android:inputType="text"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:textColor="#FFE8EDF5"
-            android:textColorHint="#FF8A94A6"
-            android:textSize="14sp"
-            android:visibility="gone" />
 
         <TextView
             android:id="@+id/savePath"
@@ -151,7 +151,7 @@
         android:layout_width="match_parent" android:layout_height="52dp"
         android:layout_marginTop="10dp"
         android:gravity="center" android:text="开始下载"
-        android:textColor="@color/bg" android:textSize="16sp"
+        android:textColor="@color/on_accent" android:textSize="16sp"
         android:fontFamily="sans-serif-medium"
         android:background="@drawable/bg_cta"/>
 </LinearLayout>

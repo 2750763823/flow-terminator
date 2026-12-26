@@ -9,7 +9,7 @@
 ![deps](https://img.shields.io/badge/dependencies-0-4DA3FF)
 ![size](https://img.shields.io/badge/APK-321%20KB-8A94A6)
 
-**最新版本：v2.1** · [下载 APK](https://github.com/2750763823/flow-terminator/releases/latest) · [更新日志](https://github.com/2750763823/flow-terminator/releases)
+**最新版本：v2.5** · [下载 APK](https://github.com/2750763823/flow-terminator/releases/latest) · [更新日志](https://github.com/2750763823/flow-terminator/releases)
 
 ---
 

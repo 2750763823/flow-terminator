@@ -32,6 +32,19 @@ public class Prefs {
         s().edit().putInt("threads", Math.max(1, Math.min(Task.MAX_THREADS, v))).apply();
     }
 
+    /** 外观：0 跟随系统，1 白天，2 黑夜。 */
+    public static int theme() {
+        return s() == null ? 0 : s().getInt("theme", 0);
+    }
+
+    public static int themeOf(Context c) {
+        return c.getSharedPreferences("settings", Context.MODE_PRIVATE).getInt("theme", 0);
+    }
+
+    public static void setTheme(int v) {
+        s().edit().putInt("theme", Math.max(0, Math.min(2, v))).apply();
+    }
+
     /** 是否显示启动画面（默认显示）。 */
     public static boolean splash() {
         return s() == null || s().getBoolean("splash", true);
@@ -108,5 +121,13 @@ public class Prefs {
 
     public static void setNotesVer(String v) {
         if (s() != null) s().edit().putString("notes_ver", v == null ? "" : v).apply();
+    }
+
+    public static String pan123Cookie() {
+        return sp.getString("pan123_cookie", "");
+    }
+
+    public static void setPan123Cookie(String v) {
+        sp.edit().putString("pan123_cookie", v == null ? "" : v).apply();
     }
 }

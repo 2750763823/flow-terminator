@@ -7,7 +7,7 @@ import android.widget.*;
 import java.io.File;
 
 /** 诊断日志页：查看 / 复制 / 分享 / 清空。 */
-public class LogActivity extends Activity {
+public class LogActivity extends BaseActivity {
     private TextView tv;
 
     @Override protected void onCreate(Bundle b) {
@@ -15,12 +15,12 @@ public class LogActivity extends Activity {
         LogStore.init(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF0E1116);
+        root.setBackgroundColor(getColor(R.color.bg));
         root.setPadding(28, 28, 28, 28);
 
         TextView title = new TextView(this);
         title.setText("诊断日志");
-        title.setTextColor(0xFFE8EDF5);
+        title.setTextColor(getColor(R.color.fg));
         title.setTextSize(20);
         title.setPadding(0, 0, 0, 12);
         root.addView(title);
@@ -44,7 +44,7 @@ public class LogActivity extends Activity {
 
         ScrollView sv = new ScrollView(this);
         tv = new TextView(this);
-        tv.setTextColor(0xFFB9C6D8);
+        tv.setTextColor(getColor(R.color.fg_dim));
         tv.setTextSize(11);
         tv.setPadding(0, 12, 0, 12);
         sv.addView(tv);
